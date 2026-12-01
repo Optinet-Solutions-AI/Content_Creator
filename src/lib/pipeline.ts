@@ -1,4 +1,5 @@
 import "server-only";
+import sharp from "sharp";
 import type { Job, JobKind, Project, ProjectState, Scene } from "./types";
 import type { Store } from "./store";
 import { clipCost, draftResolution, finalResolution, imageModel, pixelSize, videoModel } from "./models";
@@ -9,6 +10,9 @@ import { ANALYSIS_COST, analysisVia, breakdownIdea, breakdownVideo } from "./pro
 
 // The four steps: breakdown, frames, draft clips, final clips.
 // Nothing here spends money without being called from a button the user pressed.
+
+/** The title a video has until the user or the breakdown gives it a real one. */
+export const UNTITLED = "Untitled video";
 
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
@@ -60,7 +64,14 @@ export async function loadState(store: Store, id: string): Promise<ProjectState 
 export async function runBreakdown(store: Store, p: Project): Promise<void> {
   const job = await newJob(store, p, "analysis", analysisVia() ?? "built-in");
   try {
-    const brief = { product_name: p.product_name, product_notes: p.product_notes, changes: p.changes, idea: p.idea };
+    // Product photos go along too, shrunk, so the model can name and describe the product itself.
+    const photos = await Promise.all(
+      p.product_paths.slice(0, 3).map(async (path) => ({
+        data: await sharp(await store.readFile(path)).rotate().resize(1024, 1024, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer(),
+        mime: "image/jpeg",
+      })),
+    );
+    const brief = { product_name: p.product_name, product_notes: p.product_notes, changes: p.changes, idea: p.idea, photos };
     const source = p.source_path ? await store.readFile(p.source_path) : null;
     const result = source ? await breakdownVideo(source, videoMimeOf(p.source_path!), brief) : await breakdownIdea(brief);
 
@@ -97,7 +108,16 @@ export async function runBreakdown(store: Store, p: Project): Promise<void> {
         error: null,
       });
     }
-    await store.update<Project>("projects", p.id, { summary: result.summary, summary_is_demo: result.demo, stage: "breakdown", error: null });
+    // Fill only what the user left blank; never overwrite their own words.
+    await store.update<Project>("projects", p.id, {
+      summary: result.summary,
+      summary_is_demo: result.demo,
+      stage: "breakdown",
+      error: null,
+      product_name: p.product_name || result.product_name,
+      product_notes: p.product_notes || result.product_notes,
+      title: p.title && p.title !== UNTITLED ? p.title : result.title || p.product_name || result.product_name || UNTITLED,
+    });
     await store.update<Job>("jobs", job.id, { status: "succeeded", cost: result.demo ? 0 : ANALYSIS_COST, updated_at: now() });
   } catch (e) {
     await store.update<Project>("projects", p.id, { error: message(e) });

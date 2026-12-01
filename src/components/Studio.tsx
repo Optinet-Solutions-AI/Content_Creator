@@ -275,6 +275,35 @@ export default function Studio() {
               title="Check the shot list"
               body="Edit what each shot shows until it describes your video. Frames are made from these words, and a frame costs cents, so fix the plan here first."
             >
+              {/* Filled in from the photos when left blank on the form. Keyed so they refresh when the shot list is redone. */}
+              <div>
+                <label className="label" htmlFor="product-name">
+                  Product
+                </label>
+                <input
+                  id="product-name"
+                  key={`name-${p.product_name}`}
+                  className="field"
+                  defaultValue={p.product_name}
+                  placeholder="Name it, so shots can refer to it"
+                  onBlur={(e) => e.target.value !== p.product_name && patchProject({ product_name: e.target.value }).catch(() => {})}
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="product-notes">
+                  What must stay true about it
+                </label>
+                <textarea
+                  id="product-notes"
+                  key={`notes-${p.product_notes}`}
+                  rows={3}
+                  className="field"
+                  defaultValue={p.product_notes}
+                  placeholder="Floor length, loose sleeves, mustard cotton"
+                  onBlur={(e) => e.target.value !== p.product_notes && patchProject({ product_notes: e.target.value }).catch(() => {})}
+                />
+                <p className="mt-1 text-xs text-graphite">This goes into every frame. Correct it if a detail is wrong or missing.</p>
+              </div>
               <label className="label" htmlFor="frame-model">
                 Frames made by
               </label>

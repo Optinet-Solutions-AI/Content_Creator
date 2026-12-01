@@ -76,7 +76,10 @@ export default function NewVideo() {
   return (
     <form onSubmit={create} className="mx-auto w-full max-w-2xl px-5 py-8">
       <h1 className="text-2xl font-bold tracking-tight">New video</h1>
-      <p className="mt-1 text-sm text-graphite">Nothing is paid for on this page. You see each cost before it is spent.</p>
+      <p className="mt-1 text-sm text-graphite">
+        Two things are enough: {mode === "copy" ? "the video to copy" : "your idea"} and a photo of your product. The rest is worked out for you, and you can
+        correct it on the next screen.
+      </p>
 
       <div className="mt-6 flex gap-3">
         {option("copy", "Copy a video", "Recreate an ad you like, shot for shot, with your product in it.")}
@@ -90,9 +93,9 @@ export default function NewVideo() {
               The video to copy
             </label>
             <input id="source" name="source" type="file" accept="video/*" className="field" />
-            <input name="source_url" type="url" placeholder="or paste a direct link to a video file" className="field mt-2" />
+            <input name="source_url" type="url" placeholder="or a link straight to the video file, ending in .mp4" className="field mt-2" />
             <p className="mt-1 text-xs text-graphite">
-              Upload works for any ad you have saved. A link only works if it points at the video file itself, not a web page.
+              A link to a Facebook, Instagram or TikTok page does not work yet. Save the video from there and upload it.
             </p>
           </div>
         ) : (
@@ -104,55 +107,58 @@ export default function NewVideo() {
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="product_name">
-              Product or service
-            </label>
-            <input id="product_name" name="product_name" className="field" placeholder="Holly kaftan" />
-          </div>
-          <div>
-            <label className="label" htmlFor="title">
-              Name for this video
-            </label>
-            <input id="title" name="title" className="field" placeholder="Holly, evening look" />
-          </div>
-        </div>
-
         <div>
-          <label className="label" htmlFor="product_notes">
-            What must stay true about it
+          <label className="label" htmlFor="products">
+            Photos of your product, up to 3
           </label>
-          <input id="product_notes" name="product_notes" className="field" placeholder="Floor length, loose sleeves, mustard cotton" />
-          <p className="mt-1 text-xs text-graphite">The details an AI tends to get wrong. They go into every frame.</p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="products">
-              Product photos, up to 3
-            </label>
-            <input id="products" name="products" type="file" accept="image/*" multiple className="field" />
-          </div>
-          <div>
-            <label className="label" htmlFor="logo">
-              Logo
-            </label>
-            <input id="logo" name="logo" type="file" accept="image/png,image/webp,image/jpeg" className="field" />
-          </div>
+          <input id="products" name="products" type="file" accept="image/*" multiple className="field" />
+          <p className="mt-1 text-xs text-graphite">Clear, well-lit photos. Every frame is built from them, so they decide how true the product looks.</p>
         </div>
 
         <div>
           <label className="label" htmlFor="changes">
-            What should be different from the original
+            Anything to change from the original? Optional
           </label>
-          <textarea id="changes" name="changes" rows={2} className="field" placeholder="Shoot it in daylight. End on our 10% launch offer." />
+          <input id="changes" name="changes" className="field" placeholder="Shoot it in daylight. End on our 10% launch offer." />
         </div>
+
+        <details className="rounded-md border border-line bg-sheet/60 px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold">Set the details yourself</summary>
+          <p className="mt-2 text-xs text-graphite">Leave any of these blank and they are filled in from your photos and the video.</p>
+          <div className="mt-3 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="product_name">
+                  Product or service
+                </label>
+                <input id="product_name" name="product_name" className="field" placeholder="Holly kaftan" />
+              </div>
+              <div>
+                <label className="label" htmlFor="title">
+                  Name for this video
+                </label>
+                <input id="title" name="title" className="field" placeholder="Holly, evening look" />
+              </div>
+            </div>
+            <div>
+              <label className="label" htmlFor="product_notes">
+                What must stay true about it
+              </label>
+              <input id="product_notes" name="product_notes" className="field" placeholder="Floor length, loose sleeves, mustard cotton" />
+            </div>
+            <div>
+              <label className="label" htmlFor="logo">
+                Logo, placed in the corner of the finished video
+              </label>
+              <input id="logo" name="logo" type="file" accept="image/png,image/webp,image/jpeg" className="field" />
+            </div>
+          </div>
+        </details>
       </div>
 
       {error && <p className="mt-5 text-sm text-redo">{error}</p>}
       <button className="btn btn-go mt-6" disabled={busy}>
-        {busy ? "Uploading" : mode === "copy" ? "Break the video into shots" : "Write the storyboard"}
+        {busy ? "Uploading" : mode === "copy" ? "Break the video into shots, about $0.03" : "Write the storyboard, about $0.03"}
       </button>
     </form>
   );

@@ -2,7 +2,8 @@ import "server-only";
 import { GoogleGenAI, createPartFromUri } from "@google/genai";
 import { sampleStills, videoDuration } from "../ffmpeg";
 
-// The breakdown step: turn a reference video (or a written idea) into a list of shots.
+// The breakdown step: turn a reference video (or a written idea) into a list of shots,
+// and fill in whatever the user left blank about the product.
 
 export interface Shot {
   /** Where the shot starts in the reference video, in seconds. */
@@ -18,7 +19,16 @@ export interface Breakdown {
   summary: string;
   /** True when no AI model was available and the built-in fallback was used. */
   demo: boolean;
+  /** Suggestions for fields the user may have left blank. */
+  title: string;
+  product_name: string;
+  product_notes: string;
   shots: Shot[];
+}
+
+export interface Photo {
+  data: Buffer;
+  mime: string;
 }
 
 export interface Brief {
@@ -26,6 +36,8 @@ export interface Brief {
   product_notes: string;
   changes: string;
   idea: string;
+  /** Product photos, so the model can describe the product itself. */
+  photos: Photo[];
 }
 
 export const ANALYSIS_COST = 0.03;
@@ -42,6 +54,11 @@ const IDEA_TASK =
   "For each shot: `shot` describes a single still image; `motion` says how the camera and subject move; `on_screen_text` is a short overlay or empty; " +
   "`original` is empty; start and end times are in seconds and run back to back from 0.";
 
+const PRODUCT_TASK =
+  "Also fill in three fields about our product. `product_name`: a short plain name for it; keep the name the owner gave if there is one. " +
+  "`product_notes`: one sentence listing the visible details an image model must not change (shape, length, colour, material, pattern, distinctive parts); " +
+  "keep what the owner wrote and add what the photos show. `title`: a name of three to six words for this video.";
+
 const SHOT_FIELDS = {
   start_seconds: { type: "number" },
   end_seconds: { type: "number" },
@@ -55,9 +72,12 @@ const SHOT_FIELDS = {
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["summary", "shots"],
+  required: ["summary", "title", "product_name", "product_notes", "shots"],
   properties: {
     summary: { type: "string", description: "Two or three sentences: what the video sells, how it hooks the viewer, and why it works." },
+    title: { type: "string" },
+    product_name: { type: "string" },
+    product_notes: { type: "string" },
     shots: {
       type: "array",
       items: { type: "object", additionalProperties: false, required: Object.keys(SHOT_FIELDS), properties: SHOT_FIELDS },
@@ -67,9 +87,11 @@ const SCHEMA = {
 
 function briefText(b: Brief): string {
   return [
-    `Our product or service: ${b.product_name || "(not named)"}.`,
-    b.product_notes && `About it: ${b.product_notes}`,
+    `Our product or service: ${b.product_name || "(not named; work it out from the photos)"}.`,
+    b.product_notes && `About it, from the owner: ${b.product_notes}`,
     b.changes && `Changes the owner wants: ${b.changes}`,
+    b.photos.length ? `${b.photos.length} product photo${b.photos.length > 1 ? "s are" : " is"} attached.` : "No product photo was given.",
+    PRODUCT_TASK,
   ]
     .filter(Boolean)
     .join("\n");
@@ -82,12 +104,18 @@ function round(n: number): number {
 function parse(text: string | undefined | null): Breakdown {
   const json = JSON.parse(text || "{}") as {
     summary?: string;
+    title?: string;
+    product_name?: string;
+    product_notes?: string;
     shots?: { start_seconds: number; end_seconds: number; original: string; shot: string; motion: string; on_screen_text: string }[];
   };
   if (!json.shots?.length) throw new Error("The model returned no shots.");
   return {
     summary: json.summary ?? "",
     demo: false,
+    title: json.title ?? "",
+    product_name: json.product_name ?? "",
+    product_notes: json.product_notes ?? "",
     shots: json.shots.slice(0, 16).map((s) => ({
       start: Math.max(0, s.start_seconds),
       duration: round(s.end_seconds - s.start_seconds),
@@ -108,7 +136,16 @@ export function analysisVia(): "gemini" | "openai" | null {
 
 // ---- OpenAI ----
 
-type OpenAIPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail: "low" } };
+type OpenAIPart = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string; detail: "low" | "high" } };
+
+const dataUrl = (p: Photo) => `data:${p.mime};base64,${p.data.toString("base64")}`;
+
+function photoParts(photos: Photo[]): OpenAIPart[] {
+  return photos.flatMap((p, i) => [
+    { type: "text", text: `Our product, photo ${i + 1}:` } as OpenAIPart,
+    { type: "image_url", image_url: { url: dataUrl(p), detail: "high" } } as OpenAIPart,
+  ]);
+}
 
 async function askOpenAI(content: OpenAIPart[]): Promise<Breakdown> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -137,10 +174,11 @@ async function videoViaOpenAI(video: Buffer, brief: Brief): Promise<Breakdown> {
         "Each still is labelled with the second it was taken at. A cut happens where the picture changes between two stills.\n" +
         `${VIDEO_TASK}\n\n${briefText(brief)}`,
     },
+    ...photoParts(brief.photos),
   ];
   for (const s of stills) {
-    content.push({ type: "text", text: `At ${s.at}s:` });
-    content.push({ type: "image_url", image_url: { url: `data:image/jpeg;base64,${s.data.toString("base64")}`, detail: "low" } });
+    content.push({ type: "text", text: `Reference video at ${s.at}s:` });
+    content.push({ type: "image_url", image_url: { url: dataUrl({ data: s.data, mime: "image/jpeg" }), detail: "low" } });
   }
   return askOpenAI(content);
 }
@@ -150,6 +188,8 @@ async function videoViaOpenAI(video: Buffer, brief: Brief): Promise<Breakdown> {
 function geminiModel(): string {
   return process.env.GEMINI_ANALYSIS_MODEL ?? "gemini-4-hydrogen";
 }
+
+const geminiPhotos = (photos: Photo[]) => photos.map((p) => ({ inlineData: { mimeType: p.mime, data: p.data.toString("base64") } }));
 
 async function videoViaGemini(video: Buffer, mime: string, brief: Brief): Promise<Breakdown> {
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -177,7 +217,15 @@ async function videoViaGemini(video: Buffer, mime: string, brief: Brief): Promis
       contents: [
         {
           role: "user",
-          parts: [videoPart, { text: `This is a short video ad we want to recreate for a different business.\n${VIDEO_TASK}\n\n${briefText(brief)}` }],
+          parts: [
+            videoPart,
+            {
+              text:
+                "The video is a short ad we want to recreate for a different business. Any images after it are photos of our product.\n" +
+                `${VIDEO_TASK}\n\n${briefText(brief)}`,
+            },
+            ...geminiPhotos(brief.photos),
+          ],
         },
       ],
       config: { responseMimeType: "application/json", responseJsonSchema: SCHEMA },
@@ -202,12 +250,12 @@ export async function breakdownVideo(video: Buffer, mime: string, brief: Brief):
 export async function breakdownIdea(brief: Brief): Promise<Breakdown> {
   const via = analysisVia();
   const ask = `${IDEA_TASK}\n\nThe idea: ${brief.idea || "(none given, propose one)"}\n${briefText(brief)}`;
-  if (via === "openai") return askOpenAI([{ type: "text", text: ask }]);
+  if (via === "openai") return askOpenAI([{ type: "text", text: ask }, ...photoParts(brief.photos)]);
   if (via === "gemini") {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const res = await ai.models.generateContent({
       model: geminiModel(),
-      contents: ask,
+      contents: [{ role: "user", parts: [{ text: ask }, ...geminiPhotos(brief.photos)] }],
       config: { responseMimeType: "application/json", responseJsonSchema: SCHEMA },
     });
     return parse(res.text);
@@ -227,6 +275,9 @@ async function demoFromVideo(video: Buffer, brief: Brief): Promise<Breakdown> {
   return {
     summary: DEMO_NOTE,
     demo: true,
+    title: "",
+    product_name: brief.product_name,
+    product_notes: brief.product_notes,
     shots: Array.from({ length: count }, (_, i) => ({
       start: i * each,
       duration: round(each),
@@ -249,6 +300,9 @@ function demoFromIdea(brief: Brief): Breakdown {
   return {
     summary: DEMO_NOTE,
     demo: true,
+    title: "",
+    product_name: brief.product_name,
+    product_notes: brief.product_notes,
     shots: rows.map(([shot, motion, text], i) => ({ start: i * 4, duration: 4, original: "", shot, motion, on_screen_text: text })),
   };
 }

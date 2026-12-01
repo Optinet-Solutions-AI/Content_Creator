@@ -1,6 +1,7 @@
 import { connections, defaultModels } from "@/lib/connections";
 import { route } from "@/lib/http";
 import { finalResolution, videoModel } from "@/lib/models";
+import { UNTITLED } from "@/lib/pipeline";
 import { fileUrl } from "@/lib/store";
 import type { Job, Project, Scene } from "@/lib/types";
 
@@ -107,7 +108,8 @@ export const POST = route(async ({ store, owner, req }) => {
   const project = await store.insert<Project>("projects", {
     id,
     owner,
-    title: text("title") || text("product_name") || "Untitled video",
+    // Left as the placeholder when blank; the breakdown step then names the video.
+    title: text("title") || UNTITLED,
     mode,
     idea: text("idea"),
     source_path,
