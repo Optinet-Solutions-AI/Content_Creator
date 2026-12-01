@@ -1,0 +1,95 @@
+export type Stage = "breakdown" | "frames" | "draft" | "final";
+export const STAGES: Stage[] = ["breakdown", "frames", "draft", "final"];
+
+/** none: not made yet. working: being made. ready: made, waiting for a look. approved: signed off. */
+export type AssetStatus = "none" | "working" | "ready" | "approved" | "failed";
+
+export interface Project {
+  id: string;
+  owner: string;
+  title: string;
+  /** copy: recreate a reference video. idea: start from a written idea. */
+  mode: "copy" | "idea";
+  idea: string;
+  source_path: string | null;
+  product_name: string;
+  product_notes: string;
+  product_paths: string[];
+  logo_path: string | null;
+  /** What the user wants different from the reference, in their words. */
+  changes: string;
+  summary: string;
+  /** True when the breakdown came from the built-in fallback, not an AI model. */
+  summary_is_demo: boolean;
+  stage: Stage;
+  frame_model: string;
+  draft_model: string;
+  final_model: string;
+  final_resolution: string;
+  final_path: string | null;
+  error: string | null;
+  created_at: string;
+}
+
+export interface Scene {
+  id: string;
+  owner: string;
+  project_id: string;
+  idx: number;
+  /** Seconds this shot lasts in the finished video. */
+  duration: number;
+  /** What the reference video shows in this shot (read-only context). */
+  original: string;
+  /** What our version shows. This drives the frame. */
+  shot: string;
+  /** Camera and subject movement. This drives the clip. */
+  motion: string;
+  on_screen_text: string;
+  /** Still pulled from the reference video for this shot. */
+  ref_path: string | null;
+  frame_path: string | null;
+  frame_status: AssetStatus;
+  draft_path: string | null;
+  draft_status: AssetStatus;
+  final_path: string | null;
+  final_status: AssetStatus;
+  error: string | null;
+}
+
+export type JobKind = "analysis" | "frame" | "draft" | "final" | "join";
+
+export interface Job {
+  id: string;
+  owner: string;
+  project_id: string;
+  scene_id: string | null;
+  kind: JobKind;
+  model: string;
+  resolution: string | null;
+  /** queued jobs for the "mac-mini" model wait here until the Mac worker picks them up. */
+  status: "queued" | "running" | "succeeded" | "failed";
+  task_id: string | null;
+  /** US dollars, estimated from the published per-second or per-image price. */
+  cost: number;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProjectState {
+  project: Project;
+  scenes: Scene[];
+  jobs: Job[];
+}
+
+export interface Connections {
+  /** Which provider keys are set on the server. */
+  kling: boolean;
+  byteplus: boolean;
+  sand: boolean;
+  gemini: boolean;
+  openai: boolean;
+  macMini: boolean;
+  /** "supabase" when the database is connected, "local" when running on local files. */
+  storage: "supabase" | "local";
+}
