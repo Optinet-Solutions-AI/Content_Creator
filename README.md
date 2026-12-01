@@ -26,6 +26,14 @@ Copy `.env.example` to `.env.local` and fill in what you have. Each video maker 
 
 For Supabase, run `supabase/migrations/0001_init.sql` in the SQL editor, add the two Supabase values to `.env.local`, and create users under Authentication in the dashboard.
 
+## Deploy to Vercel
+
+1. Import the GitHub repository in Vercel. No build settings need changing.
+2. Under Settings, Environment Variables, add every line from your `.env` that has a value. Supabase is required there: Vercel has no disk to fall back on.
+3. Deploy, then sign in with a user created in the Supabase dashboard.
+
+Uploads go from the browser straight to Supabase Storage, so they are not limited by Vercel's 4.5 MB request cap. Supabase's own cap applies instead (50 MB a file on the free plan).
+
 ## Where things are
 
 | Path | What it holds |

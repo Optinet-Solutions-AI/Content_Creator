@@ -58,12 +58,21 @@ export const POST = route(async ({ store, owner, req }) => {
   const text = (k: string) => String(form.get(k) ?? "").trim();
   const files = (k: string) => form.getAll(k).filter((f): f is File => f instanceof File && f.size > 0);
 
-  const id = crypto.randomUUID();
+  // The browser may have chosen the id already, so it could upload files straight to storage under it.
+  const given = text("id");
+  const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(given) ? given : crypto.randomUUID();
   const dir = `${owner}/${id}`;
   const mode = text("mode") === "idea" ? "idea" : "copy";
 
-  let source_path: string | null = null;
-  if (mode === "copy") {
+  /** Paths of files the browser already uploaded. Only this video's own folder is accepted. */
+  const uploaded = (k: string) =>
+    form
+      .getAll(k)
+      .map(String)
+      .filter((p) => p.startsWith(`${dir}/`) && !p.includes(".."));
+
+  let source_path: string | null = mode === "copy" ? (uploaded("source_path")[0] ?? null) : null;
+  if (mode === "copy" && !source_path) {
     const upload = files("source")[0];
     const link = text("source_url");
     if (upload) {
@@ -77,17 +86,17 @@ export const POST = route(async ({ store, owner, req }) => {
     } else {
       throw new Error("Add the video you want to copy: upload a file or paste a link.");
     }
-  } else if (!text("idea")) {
+  } else if (mode === "idea" && !text("idea")) {
     throw new Error("Describe the video you have in mind.");
   }
 
-  const product_paths: string[] = [];
+  const product_paths: string[] = uploaded("product_path").slice(0, 3);
   for (const f of files("products").slice(0, 3)) {
     const path = `${dir}/product-${crypto.randomUUID()}.${ext(f.name, "jpg")}`;
     await store.putFile(path, Buffer.from(await f.arrayBuffer()), f.type || "image/jpeg");
     product_paths.push(path);
   }
-  let logo_path: string | null = null;
+  let logo_path: string | null = uploaded("logo_path")[0] ?? null;
   const logo = files("logo")[0];
   if (logo) {
     logo_path = `${dir}/logo.${ext(logo.name, "png")}`;

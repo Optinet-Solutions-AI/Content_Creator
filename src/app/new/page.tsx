@@ -3,6 +3,41 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { MEDIA_BUCKET, browserClient } from "@/lib/supabase-browser";
+import type { Connections } from "@/lib/types";
+
+/**
+ * With Supabase connected, send the files from the browser straight to storage and
+ * hand the server their paths. Hosts like Vercel refuse request bodies over a few
+ * megabytes, so a video cannot travel through the app's own server there.
+ * On local files this does nothing and the files go to the server as before.
+ */
+async function uploadDirect(form: FormData): Promise<FormData> {
+  const supabase = browserClient();
+  const conn = await api<Connections>("/api/connections");
+  if (!supabase || conn.storage !== "supabase" || !conn.userId) return form;
+
+  const id = crypto.randomUUID();
+  const out = new FormData();
+  out.set("id", id);
+  const send = async (file: File, name: string) => {
+    const ext = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+    const path = `${conn.userId}/${id}/${name}.${ext}`;
+    const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type, upsert: true });
+    if (error) throw new Error(`Could not upload ${file.name}: ${error.message}`);
+    return path;
+  };
+
+  let products = 0;
+  for (const [key, value] of form.entries()) {
+    if (typeof value === "string") out.append(key, value);
+    else if (value.size === 0) continue;
+    else if (key === "source") out.set("source_path", await send(value, "source"));
+    else if (key === "logo") out.set("logo_path", await send(value, "logo"));
+    else if (key === "products" && products < 3) out.append("product_path", await send(value, `product-${++products}`));
+  }
+  return out;
+}
 
 export default function NewVideo() {
   const router = useRouter();
@@ -15,8 +50,9 @@ export default function NewVideo() {
     setBusy(true);
     setError("");
     try {
-      const form = new FormData(e.currentTarget);
+      let form = new FormData(e.currentTarget);
       form.set("mode", mode);
+      form = await uploadDirect(form);
       const { id } = await api<{ id: string }>("/api/projects", { form });
       router.push(`/v/${id}`);
     } catch (err) {

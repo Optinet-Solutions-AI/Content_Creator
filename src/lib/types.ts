@@ -92,4 +92,6 @@ export interface Connections {
   macMini: boolean;
   /** "supabase" when the database is connected, "local" when running on local files. */
   storage: "supabase" | "local";
+  /** The signed-in user. Files are stored under a folder with this name. */
+  userId?: string;
 }
