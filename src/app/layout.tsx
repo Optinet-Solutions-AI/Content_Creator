@@ -25,6 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/models" className="hover:text-ink">
               Models
             </Link>
+            <Link href="/guide" className="hover:text-ink">
+              Guide
+            </Link>
           </nav>
           <Link href="/new" className="btn btn-go ml-auto">
             New video

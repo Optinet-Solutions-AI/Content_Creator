@@ -20,7 +20,9 @@ export async function proxy(request: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getUser();
-  if (!data.user && request.nextUrl.pathname !== "/login") {
+  // The guide is readable signed out, so a tester can read how to sign in.
+  const open = ["/login", "/guide"];
+  if (!data.user && !open.includes(request.nextUrl.pathname)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   return response;

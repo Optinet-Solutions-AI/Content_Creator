@@ -68,12 +68,6 @@ body {
   }
 }
 
-/* Money and seconds line up in columns; punctuation in running text keeps its normal spacing. */
-dl dd,
-table td {
-  font-variant-numeric: tabular-nums;
-}
-
 .developing {
   animation: develop 1.6s ease-in-out infinite;
 }
