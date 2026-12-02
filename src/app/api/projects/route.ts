@@ -1,5 +1,6 @@
 import { connections, defaultModels } from "@/lib/connections";
 import { logActivity } from "@/lib/activity";
+import { getBrand } from "@/lib/providers/brand";
 import { route } from "@/lib/http";
 import { finalResolution, videoModel } from "@/lib/models";
 import { UNTITLED } from "@/lib/pipeline";
@@ -121,6 +122,8 @@ export const POST = route(async ({ store, owner, req }) => {
     logo_path = `${dir}/logo.${ext(logo.name, "png")}`;
     await store.putFile(logo_path, Buffer.from(await logo.arrayBuffer()), logo.type || "image/png");
   }
+  // No logo given: use the one on the Brand profile.
+  if (!logo_path) logo_path = (await getBrand(store, owner).catch(() => null))?.logo_path ?? null;
 
   const models = defaultModels(connections());
   const project = await store.insert<Project>("projects", {

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import ConnectedAccounts from "./ConnectedAccounts";
 import type { Brand } from "@/lib/types";
 
 type BrandWithLogo = Brand & { logo: string | null };
@@ -90,7 +89,9 @@ export default function BrandView() {
 
   const readSite = () =>
     run("Reading", async () => {
-      const facts = await api<Partial<Form>>("/api/brand/read", { json: { url: form.website } });
+      const { logo, logo_source, ...facts } = await api<Partial<Form> & { logo: string | null; logo_source: string | null }>("/api/brand/read", {
+        json: { url: form.website },
+      });
       // Fill only what is empty, so anything typed by hand is kept.
       const next = { ...form };
       let filled = 0;
@@ -104,7 +105,14 @@ export default function BrandView() {
       }
       setForm(next);
       await save(next);
-      setNote(filled ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.` : "The website added nothing new. Your profile is unchanged.");
+      const logoNote = logo
+        ? logo_source === "wordmark"
+          ? " The site has no logo image, so a simple text logo was made from its name; upload your real logo to replace it."
+          : " The logo was taken from the site."
+        : "";
+      setNote(
+        (filled ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.` : "The website added nothing new to the text fields.") + logoNote,
+      );
     });
 
   if (!loaded) return <p className="px-5 py-8 text-sm text-graphite">Opening the brand</p>;
@@ -129,42 +137,8 @@ export default function BrandView() {
       </section>
 
       <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-        <h2 className="text-base font-bold">Social profiles</h2>
-        <p className="mt-0.5 text-xs text-graphite">Found on your website when it links to them. Check they are yours. To post to them, connect them below.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {SOCIAL.map(([k, label, ph]) => (
-            <div key={k}>
-              <label className="label" htmlFor={`b-${k}`}>
-                {label}
-              </label>
-              <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <ConnectedAccounts />
-
-      <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-        <h2 className="text-base font-bold">About the business</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {ABOUT.map(([k, label, ph, wide]) => (
-            <div key={k} className={wide ? "sm:col-span-2" : ""}>
-              <label className="label" htmlFor={`b-${k}`}>
-                {label}
-              </label>
-              {wide ? (
-                <textarea id={`b-${k}`} rows={2} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-              ) : (
-                <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-        <h2 className="text-base font-bold">Look</h2>
+        <h2 className="text-base font-bold">Colours and logo</h2>
+        <p className="mt-0.5 text-xs text-graphite">Read from your website. Change any colour or upload a different logo. Both are used in every video and image.</p>
         <div className="mt-3 grid gap-5 sm:grid-cols-[1fr_200px]">
           <div>
             <p className="label">Brand colours</p>
@@ -218,10 +192,45 @@ export default function BrandView() {
                 }}
               />
             </label>
-            <p className="mt-1 text-xs text-graphite">Used in the post preview. Videos still take their own logo.</p>
+            <p className="mt-1 text-xs text-graphite">Placed in the corner of every finished video, unless you add a different one when creating it.</p>
           </div>
         </div>
       </section>
+
+      <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
+        <h2 className="text-base font-bold">Social profiles</h2>
+        <p className="mt-0.5 text-xs text-graphite">Found on your website when it links to them. Check they are yours.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {SOCIAL.map(([k, label, ph]) => (
+            <div key={k}>
+              <label className="label" htmlFor={`b-${k}`}>
+                {label}
+              </label>
+              <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+            </div>
+          ))}
+        </div>
+      </section>
+
+
+      <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
+        <h2 className="text-base font-bold">About the business</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {ABOUT.map(([k, label, ph, wide]) => (
+            <div key={k} className={wide ? "sm:col-span-2" : ""}>
+              <label className="label" htmlFor={`b-${k}`}>
+                {label}
+              </label>
+              {wide ? (
+                <textarea id={`b-${k}`} rows={2} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+              ) : (
+                <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
 
       {error && <p className="mt-4 rounded-md border border-redo/30 bg-redo/10 px-3 py-2 text-sm text-redo">{error}</p>}
 

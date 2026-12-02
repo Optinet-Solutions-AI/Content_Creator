@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { MEDIA_BUCKET, browserClient } from "@/lib/supabase-browser";
-import type { Connections } from "@/lib/types";
+import Link from "next/link";
+import type { Brand, Connections } from "@/lib/types";
 
 /**
  * With Supabase connected, send the files from the browser straight to storage and
@@ -45,6 +46,15 @@ export default function NewVideo() {
   const [mode, setMode] = useState<"copy" | "idea" | "image">("copy");
   const [versions, setVersions] = useState(2);
   const [imageRate, setImageRate] = useState<number | null>(null);
+  const [brand, setBrand] = useState<(Brand & { logo: string | null }) | null | undefined>(undefined);
+
+  // The Brand profile is used for every video and image; show which one.
+  useEffect(() => {
+    api<{ brand: (Brand & { logo: string | null }) | null }>("/api/brand").then(
+      (r) => setBrand(r.brand),
+      () => setBrand(null),
+    );
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -92,6 +102,36 @@ export default function NewVideo() {
         Two things are enough: {mode === "copy" ? "the video to copy" : mode === "image" ? "what the image shows, or an ad image to copy," : "your idea"} and a
         photo of your product. The rest is worked out for you, and you can correct it on the next screen.
       </p>
+
+      {brand !== undefined &&
+        (brand?.name ? (
+          <div className="mt-5 flex items-center gap-3 rounded-md border border-line bg-sheet px-3 py-2.5">
+            {brand.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={brand.logo} alt="" className="h-8 max-w-24 object-contain" />
+            ) : null}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">Made for {brand.name}</p>
+              <p className="text-xs text-graphite">Its logo, colours and tone are used automatically.</p>
+            </div>
+            <div className="flex gap-1">
+              {brand.colors.slice(0, 4).map((c) => (
+                <span key={c} className="h-4 w-4 rounded-full ring-1 ring-line" style={{ background: c }} title={c} />
+              ))}
+            </div>
+            <Link href="/brand" className="text-xs font-medium text-brand underline">
+              Change
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-5 rounded-md bg-film/20 px-3 py-2 text-sm">
+            Tip: add your website on{" "}
+            <Link href="/brand" className="font-medium underline">
+              Brand
+            </Link>{" "}
+            first, so every video and image uses your logo, colours and tone.
+          </p>
+        ))}
 
       <div className="mt-6 flex gap-3">
         {option("copy", "Copy a video", "Recreate an ad you like, shot for shot, with your product in it.")}

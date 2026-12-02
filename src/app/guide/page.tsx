@@ -658,9 +658,8 @@ const LIMITS: ReactNode[] = [
     {b("No views or likes yet.")} Insights shows spend and post counts. Views, likes and reach need posting to be connected first.
   </>,
   <>
-    {b("Automatic posting is coming soon.")} Facebook and Instagram accounts can be connected, but nothing is posted to them yet. The &ldquo;Post
-    automatically&rdquo; option is greyed out with a Coming soon label. Until then, scheduled posts are published by hand and marked as posted. TikTok and
-    LinkedIn cannot be connected yet.
+    {b("Automatic posting is coming soon.")} Social accounts cannot be connected yet, and the &ldquo;Post automatically&rdquo; option is greyed out with a
+    Coming soon label. Until then, scheduled posts are published by hand and marked as posted.
   </>,
   <>
     {b("Accounts.")} There is no sign-up or forgotten-password screen. Chris creates accounts.
@@ -748,11 +747,11 @@ export default function Guide() {
                 ],
                 ["Image posts", <>Make one image post from a description and one by copying an ad image.</>, "image-post"],
                 [
-                  "Connected accounts",
+                  "Brand colours and logo",
                   <>
-                    On {b("Brand")}, click {b("Connect Facebook and Instagram")}, sign in to Facebook and tick one or more Pages. You come back to Brand with a green
-                    &ldquo;Connected N accounts&rdquo;, each Page listed under Facebook Pages and its linked Instagram under Instagram. Click {b("Connect more")} to add
-                    Pages from another Facebook login, and {b("Disconnect")} to remove one. Cancelling on Facebook shows a red message and connects nothing.
+                    On {b("Brand")}, type a website and click {b("Read my website")}. Under {b("Colours and logo")}, the brand colours and the logo fill in. If the site
+                    has no logo image, a simple text logo is made from its name. Change a colour, upload another logo, and save. Then on {b("Create")}, the box
+                    &ldquo;Made for&rdquo; your business shows that logo and those colours, and the finished video has the logo in its corner.
                   </>,
                   null,
                 ],

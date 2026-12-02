@@ -38,6 +38,8 @@ export interface Brief {
   idea: string;
   /** Product photos, so the model can describe the product itself. */
   photos: Photo[];
+  /** The business, from the Brand profile, as a few lines. Empty when there is none. */
+  brand?: string;
 }
 
 export const ANALYSIS_COST = 0.03;
@@ -87,6 +89,7 @@ const SCHEMA = {
 
 function briefText(b: Brief): string {
   return [
+    b.brand && `The business we make it for:\n${b.brand}`,
     `Our product or service: ${b.product_name || "(not named; work it out from the photos)"}.`,
     b.product_notes && `About it, from the owner: ${b.product_notes}`,
     b.changes && `Changes the owner wants: ${b.changes}`,

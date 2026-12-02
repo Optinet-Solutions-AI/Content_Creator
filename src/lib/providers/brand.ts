@@ -1,5 +1,6 @@
 import "server-only";
 import type { Store } from "../store";
+import { findLogo, frequentColors, logoColors, namedColors, siteCss, wordmark, type FoundLogo } from "./site-look";
 import type { Brand } from "../types";
 
 /** The user's brand profile, or null before it is first saved. */
@@ -82,8 +83,11 @@ const SCHEMA = {
   },
 };
 
+/** What reading a website returns: the brand facts, plus a logo when one was found or made. */
+export type WebsiteRead = BrandFacts & { logo: FoundLogo | null };
+
 /** Read a business website and describe the brand. Links found on the page fill the social accounts. */
-export async function readWebsite(raw: string): Promise<BrandFacts> {
+export async function readWebsite(raw: string): Promise<WebsiteRead> {
   const url = publicUrl(raw);
   const res = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; ContentCreatorBot/1.0)", Accept: "text/html" },
@@ -100,7 +104,12 @@ export async function readWebsite(raw: string): Promise<BrandFacts> {
     const m = html.match(re);
     if (m) (social as Record<string, string>)[key] = m[0].replace(/["'<>].*$/, "");
   }
-  const found = colorsOf(html);
+  // Colours: what the theme names on purpose (--primary, --accent...), then what the page uses most, then the logo's own.
+  const css = await siteCss(html, url).catch(() => "");
+  const named = namedColors(css);
+  const found = [...new Set([...colorsOf(html), ...frequentColors(css)])].slice(0, 10);
+  const logo = await findLogo(html, url).catch(() => null);
+  const fromLogo = logo ? await logoColors(logo.png).catch(() => []) : [];
   const title = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() ?? "";
   const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] ?? "";
   const text = textOf(html).slice(0, 14000);
@@ -116,10 +125,13 @@ export async function readWebsite(raw: string): Promise<BrandFacts> {
           role: "user",
           content:
             `Describe this business for a social media content team, from its website ${url.href}.\n` +
-            `Page title: ${title}\nMeta description: ${description}\nColours used on the page, most used first: ${found.join(", ") || "none found"}\n\nPage text:\n${text}\n\n` +
+            `Page title: ${title}\nMeta description: ${description}\n` +
+            `Colours the site's theme defines by name: ${named.map((c) => `${c.name} ${c.hex}`).join(", ") || "none found"}\n` +
+            `Other colours used on the site, most used first: ${found.join(", ") || "none found"}\n` +
+            `Colours in its logo: ${fromLogo.join(", ") || "no logo image found"}\n\nPage text:\n${text}\n\n` +
             "Fill each field in one plain sentence or a short list, in English. `name`: the business name. `what_they_sell`: products or services in one line. " +
             "`products`: the main products or services, comma separated, with prices if shown. `audience`: who buys. `tone`: how the brand sounds, three or four words. " +
-            "`market`: country or region served. `industry`: one or two words. `colors`: up to four brand colours as #rrggbb, chosen from the page's colours. " +
+            "`market`: country or region served. `industry`: one or two words. `colors`: up to four brand colours as #rrggbb, chosen from the colours listed above, the most important first; prefer the theme's primary, secondary and accent and the logo's colours, and include the background only when it is a distinct brand colour rather than plain white. " +
             "Write an empty string for anything the page does not show; never guess.",
         },
       ],
@@ -129,9 +141,18 @@ export async function readWebsite(raw: string): Promise<BrandFacts> {
   const json = (await ai.json()) as { choices?: { message?: { content?: string } }[]; error?: { message?: string } };
   if (!ai.ok) throw new Error(`OpenAI could not read the website: ${json.error?.message ?? ai.status}`);
   const facts = JSON.parse(json.choices?.[0]?.message?.content ?? "{}") as BrandFacts;
+  let colors = (facts.colors ?? []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase());
+  if (!colors.length) {
+    colors = [...new Set([...named.filter((c) => ["primary", "secondary", "accent", "brand"].includes(c.name)).map((c) => c.hex), ...fromLogo])].slice(0, 4);
+  }
+  // No logo image on the site: make a text logo from its name, in its main colour, to replace later.
+  const navName = html.match(/<a\b[^>]*href=["']\/["'][^>]*>([^<]{1,30})<\/a>/i)?.[1]?.trim();
+  const finalLogo: FoundLogo | null =
+    logo ?? { png: await wordmark(navName || facts.name || title.split(/[|—-]/)[0], colors[0] ?? "#16212c"), source: "wordmark" };
   return {
     ...facts,
-    colors: (facts.colors ?? []).filter((c) => /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase()),
+    logo: finalLogo,
+    colors,
     instagram: social.instagram ?? "",
     facebook: social.facebook ?? "",
     tiktok: social.tiktok ?? "",

@@ -1,6 +1,7 @@
 import "server-only";
 import sharp from "sharp";
-import type { Job, JobKind, Project, ProjectState, Scene } from "./types";
+import { brandBrief, getBrand } from "./providers/brand";
+import type { Brand, Job, JobKind, Project, ProjectState, Scene } from "./types";
 import type { Store } from "./store";
 import { clipCost, draftResolution, finalResolution, imageModel, pixelSize, videoModel } from "./models";
 import { animatic, joinClips, stillsAt } from "./ffmpeg";
@@ -71,7 +72,8 @@ export async function runBreakdown(store: Store, p: Project): Promise<void> {
         mime: "image/jpeg",
       })),
     );
-    const brief = { product_name: p.product_name, product_notes: p.product_notes, changes: p.changes, idea: p.idea, photos };
+    const brand = await getBrand(store, p.owner).catch(() => null);
+    const brief = { product_name: p.product_name, product_notes: p.product_notes, changes: p.changes, idea: p.idea, photos, brand: brandBrief(brand) };
     const source = p.source_path ? await store.readFile(p.source_path) : null;
     const result = source ? await breakdownVideo(source, videoMimeOf(p.source_path!), brief) : await breakdownIdea(brief);
 
@@ -156,6 +158,19 @@ function imagePrompt(p: Project, s: Scene, hasRef: boolean, productCount: number
   return lines.filter(Boolean).join("\n");
 }
 
+/** The brand's look, added to every picture prompt so videos and images match the business. */
+function brandLook(brand: Brand | null, isImage: boolean): string {
+  if (!brand) return "";
+  const lines = [
+    brand.name && `The business is ${brand.name}${brand.tone ? `, whose look is ${brand.tone.toLowerCase()}` : ""}.`,
+    brand.colors.length &&
+      (isImage
+        ? `Brand colours: ${brand.colors.join(", ")}. Use them for any text, shapes or background accents.`
+        : `Brand colours: ${brand.colors.join(", ")}. Let them show naturally in the setting, props or styling; do not paint the scene in them.`),
+  ].filter(Boolean);
+  return lines.length ? `\n${lines.join("\n")}` : "";
+}
+
 function framePrompt(p: Project, s: Scene, hasRef: boolean, productCount: number, hasLogo: boolean, redoNote?: string): string {
   if (p.kind === "image" && !redoNote) return imagePrompt(p, s, hasRef, productCount, hasLogo);
   if (redoNote) {
@@ -212,7 +227,9 @@ export async function makeFrame(store: Store, p: Project, s: Scene, redoNote?: s
 
     const frame = await renderFrame({
       model,
-      prompt: framePrompt(p, s, !editing && Boolean(s.ref_path), products.length, useLogo, editing ? redoNote : undefined),
+      prompt:
+        framePrompt(p, s, !editing && Boolean(s.ref_path), products.length, useLogo, editing ? redoNote : undefined) +
+        brandLook(await getBrand(store, p.owner).catch(() => null), p.kind === "image"),
       refs,
       label: p.kind === "image" ? `Version ${s.idx + 1}` : `Shot ${s.idx + 1}`,
       cardText: redoNote ? `${s.shot} (${redoNote})` : s.shot,
