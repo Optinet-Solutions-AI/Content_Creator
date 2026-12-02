@@ -53,10 +53,14 @@ export const POST = route(async ({ store, owner, req }) => {
     updated_at: new Date().toISOString(),
   });
 
+  // A different website is a different business, so its logo and catalog replace the old ones outright.
+  const host = (u: string) => u.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
+  const newSite = Boolean(brand.website && host(brand.website) !== host(url));
+
   const patch: Partial<Brand> = {};
   let logoSource: string | null = null;
-  // Replace a logo only if this reader made it (or it is empty). One the user uploaded is kept.
-  let replaceable = !brand.logo_path || brand.logo_path.includes("/logo-auto-");
+  // Replace a logo only if this reader made it (or it is empty), or the site changed. One the user uploaded for this site is kept.
+  let replaceable = newSite || !brand.logo_path || brand.logo_path.includes("/logo-auto-");
   if (!replaceable && brand.logo_path) {
     const old = await store.readFile(brand.logo_path).catch(() => null);
     replaceable = !old || old.length < 1024;
@@ -84,7 +88,8 @@ export const POST = route(async ({ store, owner, req }) => {
     }
     catalog.push({ id: crypto.randomUUID(), name: item.name, description: item.description, images });
   }
-  if (catalog.length) patch.catalog = catalog;
+  if (catalog.length || newSite) patch.catalog = catalog;
+  if (newSite) patch.website = url.trim();
 
   if (Object.keys(patch).length) {
     brand = await store.update<Brand>("brands", brand.id, { ...patch, updated_at: new Date().toISOString() });

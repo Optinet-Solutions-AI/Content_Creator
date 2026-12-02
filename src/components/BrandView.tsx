@@ -67,6 +67,13 @@ function isLight(img: HTMLImageElement): boolean {
   }
 }
 
+/** True when two addresses are the same site, ignoring https, www and a trailing slash; null if either is empty. */
+function sameSite(a: string, b: string): boolean | null {
+  const host = (u: string) => u.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
+  if (!host(a) || !host(b)) return null;
+  return host(a) === host(b);
+}
+
 /** The brand profile: read from the website, corrected by hand, used by every caption and quality check. */
 export default function BrandView() {
   const [form, setForm] = useState<Form>(EMPTY);
@@ -120,10 +127,13 @@ export default function BrandView() {
       const { logo, logo_source, catalog, ...facts } = await api<Partial<Form> & { logo: string | null; logo_source: string | null; catalog: CatalogItem[] }>("/api/brand/read", {
         json: { url: form.website },
       });
-      // Fill only what is empty, so anything typed by hand is kept.
-      const next = { ...form };
+      // A different website is a different business: everything is replaced by what that site says.
+      // Reading the same website again only fills what is empty, so anything typed by hand is kept.
+      const newSite = sameSite(saved?.website ?? "", form.website) === false;
+      const next: Form = newSite ? { ...EMPTY, website: form.website } : { ...form };
       let filled = 0;
       for (const [k, v] of Object.entries(facts) as [keyof Form, Form[keyof Form]][]) {
+        if (!(k in EMPTY) || k === "website") continue;
         const empty = Array.isArray(next[k]) ? !(next[k] as string[]).length : !next[k];
         const has = Array.isArray(v) ? v.length > 0 : Boolean(v);
         if (empty && has) {
@@ -140,7 +150,11 @@ export default function BrandView() {
           : " The logo was cut out of your website's header, as it appears there."
         : "";
       setNote(
-        (filled ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.` : "The website added nothing new to the text fields.") + itemsNote + logoNote,
+        (newSite
+          ? `New website, so the brand was replaced: ${filled} fields filled from it and saved.`
+          : filled
+            ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.`
+            : "The website added nothing new to the text fields.") + itemsNote + logoNote,
       );
     });
 
