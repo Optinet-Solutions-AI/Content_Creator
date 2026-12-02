@@ -16,6 +16,7 @@ import {
   type VideoModel,
 } from "@/lib/models";
 import { STAGES, type Connections, type JobKind, type ProjectState, type Scene, type Stage } from "@/lib/types";
+import ImageStudio from "./ImageStudio";
 import ReelPlayer from "./ReelPlayer";
 
 const STEP_NAME: Record<Stage, string> = { breakdown: "Shot list", frames: "Frames", draft: "Draft", final: "Final" };
@@ -64,7 +65,7 @@ export default function Studio() {
     api<ProjectState>(`/api/projects/${id}`).then(
       (s) => {
         setState(s);
-        if (!s.scenes.length && !s.jobs.some((j) => j.kind === "analysis")) {
+        if (s.project.kind !== "image" && !s.scenes.length && !s.jobs.some((j) => j.kind === "analysis")) {
           run("Reading the video", async () => setState(await api<ProjectState>(`/api/projects/${id}/analyze`, { method: "POST" })));
         }
       },
@@ -83,6 +84,7 @@ export default function Studio() {
   if (!state || !conn) {
     return <p className="px-5 py-8 text-sm text-graphite">{error || "Opening the video"}</p>;
   }
+  if (state.project.kind === "image") return <ImageStudio initial={state} conn={conn} />;
 
   const { project: p, scenes, jobs } = state;
   const reached = STAGES.indexOf(p.stage);

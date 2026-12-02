@@ -100,7 +100,7 @@ export default function PostReview({
             <div className="mb-3 flex rounded-md bg-sheet p-0.5 text-sm font-medium ring-1 ring-line">
               {(
                 [
-                  ["design", "Video"],
+                  ["design", post.project?.kind === "image" ? "Image" : "Video"],
                   ["post", "As a post"],
                 ] as const
               ).map(([v, label]) => (
@@ -115,7 +115,10 @@ export default function PostReview({
               ))}
             </div>
             {view === "design" ? (
-              post.project?.video ? (
+              post.project?.video && post.project.kind === "image" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={post.project.video} alt="" className="w-full rounded-md bg-ink" />
+              ) : post.project?.video ? (
                 <video src={post.project.video} poster={post.project.cover ?? undefined} controls playsInline className="aspect-[9/16] w-full rounded-md bg-ink" />
               ) : (
                 <div className="aspect-[9/16] w-full overflow-hidden rounded-md bg-ink">
@@ -136,7 +139,7 @@ export default function PostReview({
                 </div>
                 <div className="aspect-[4/5] bg-ink">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {post.project?.cover && <img src={post.project.cover} alt="" className="h-full w-full object-cover" />}
+                  {(post.project?.kind === "image" ? post.project.video : post.project?.cover) && <img src={(post.project?.kind === "image" ? post.project.video : post.project?.cover)!} alt="" className="h-full w-full object-cover" />}
                 </div>
                 <p className="whitespace-pre-line px-3 py-2.5 text-[13px] leading-snug">
                   <span className="font-semibold">{brandName}</span> {caption || <span className="text-graphite">No caption yet.</span>}

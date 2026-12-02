@@ -51,7 +51,7 @@ export default function Sidebar() {
           Content creator
         </Link>
         <Link href="/new" className="btn btn-go mt-5">
-          New video
+          Create
         </Link>
         <nav className="mt-6 space-y-5" aria-label="Main">
           {GROUPS.map((g) => (
@@ -88,7 +88,7 @@ export default function Sidebar() {
           </Link>
         ))}
         <Link href="/new" className="btn btn-go ml-auto shrink-0">
-          New video
+          Create
         </Link>
       </header>
     </>

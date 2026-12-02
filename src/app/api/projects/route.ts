@@ -39,7 +39,7 @@ export const GET = route(async ({ store, owner }) => {
         store.list<Scene>("scenes", { project_id: p.id }, "idx"),
         store.list<Job>("jobs", { project_id: p.id }, "created_at"),
       ]);
-      const cover = scenes.find((s) => s.frame_path)?.frame_path ?? scenes.find((s) => s.ref_path)?.ref_path ?? null;
+      const cover = (p.kind === "image" ? p.final_path : null) ?? scenes.find((s) => s.frame_path)?.frame_path ?? scenes.find((s) => s.ref_path)?.ref_path ?? null;
       return {
         id: p.id,
         title: p.title,
@@ -51,6 +51,7 @@ export const GET = route(async ({ store, owner }) => {
         spent: jobs.reduce((n, j) => n + j.cost, 0),
         cover: fileUrl(cover),
         video: fileUrl(p.final_path),
+        kind: p.kind ?? "video",
       };
     }),
   );
@@ -65,7 +66,10 @@ export const POST = route(async ({ store, owner, req }) => {
   const given = text("id");
   const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(given) ? given : crypto.randomUUID();
   const dir = `${owner}/${id}`;
-  const mode = text("mode") === "idea" ? "idea" : "copy";
+  const asked = text("mode");
+  // An image post is stored as an "idea" project with kind "image"; its brief is the idea.
+  const isImage = asked === "image";
+  const mode = asked === "idea" || isImage ? "idea" : "copy";
 
   /** Paths of files the browser already uploaded. Only this video's own folder is accepted. */
   const uploaded = (k: string) =>
@@ -89,8 +93,20 @@ export const POST = route(async ({ store, owner, req }) => {
     } else {
       throw new Error("Add the video you want to copy: upload a file or paste a link.");
     }
+  } else if (isImage) {
+    if (!text("idea") && !uploaded("reference_path").length && !files("reference").length) {
+      throw new Error("Describe the image you want, or add an ad image to copy.");
+    }
   } else if (mode === "idea" && !text("idea")) {
     throw new Error("Describe the video you have in mind.");
+  }
+
+  // The ad image to copy, for an image post.
+  let reference_path: string | null = isImage ? (uploaded("reference_path")[0] ?? null) : null;
+  const reference = isImage ? files("reference")[0] : undefined;
+  if (reference) {
+    reference_path = `${dir}/reference.${ext(reference.name, "jpg")}`;
+    await store.putFile(reference_path, Buffer.from(await reference.arrayBuffer()), reference.type || "image/jpeg");
   }
 
   const product_paths: string[] = uploaded("product_path").slice(0, 3);
@@ -111,7 +127,13 @@ export const POST = route(async ({ store, owner, req }) => {
     id,
     owner,
     // Left as the placeholder when blank; the breakdown step then names the video.
-    title: text("title") || UNTITLED,
+    title:
+      text("title") ||
+      (isImage
+        ? text("product_name")
+          ? `${text("product_name")} image post`
+          : text("idea").split(/\s+/).slice(0, 6).join(" ").replace(/[,.;:]$/, "") || "Image post"
+        : UNTITLED),
     mode,
     idea: text("idea"),
     source_path,
@@ -122,13 +144,46 @@ export const POST = route(async ({ store, owner, req }) => {
     changes: text("changes"),
     summary: "",
     summary_is_demo: false,
-    stage: "breakdown",
+    stage: isImage ? "frames" : "breakdown",
+    // Only image posts send these, so creating a video works before the column exists.
+    ...(isImage ? { kind: "image" as const, aspect: (["9:16", "4:5", "1:1"].includes(text("aspect")) ? text("aspect") : "4:5") as Project["aspect"] } : {}),
     ...models,
     final_resolution: finalResolution(videoModel(models.final_model)),
     final_path: null,
     error: null,
     created_at: new Date().toISOString(),
   });
-  await logActivity(store, owner, "video", mode === "copy" ? "Started a video by copying one" : "Started a video from an idea", { project_id: id });
+  if (isImage) {
+    // One scene per version wanted. The image screen makes them as soon as it opens.
+    const versions = Math.min(4, Math.max(1, Number(text("versions")) || 2));
+    for (let i = 0; i < versions; i++) {
+      await store.insert<Scene>("scenes", {
+        id: crypto.randomUUID(),
+        owner,
+        project_id: id,
+        idx: i,
+        duration: 0,
+        original: "",
+        shot: text("idea") || "Recreate the attached ad with our product.",
+        motion: "",
+        on_screen_text: text("image_text"),
+        ref_path: reference_path,
+        frame_path: null,
+        frame_status: "none",
+        draft_path: null,
+        draft_status: "none",
+        final_path: null,
+        final_status: "none",
+        error: null,
+      });
+    }
+  }
+  await logActivity(
+    store,
+    owner,
+    isImage ? "image" : "video",
+    isImage ? "Started an image post" : mode === "copy" ? "Started a video by copying one" : "Started a video from an idea",
+    { project_id: id },
+  );
   return { id: project.id };
 });

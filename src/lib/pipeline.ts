@@ -126,10 +126,43 @@ export async function runBreakdown(store: Store, p: Project): Promise<void> {
   }
 }
 
+/** The prompt for one version of an image post: a finished ad image, not a frame of a moving shot. */
+function imagePrompt(p: Project, s: Scene, hasRef: boolean, productCount: number, hasLogo: boolean): string {
+  const lines = [
+    `Create one finished, scroll-stopping social media ad image, shaped ${p.aspect ?? "4:5"}. Photorealistic unless the brief says otherwise. No watermark, no borders.`,
+    `The brief: ${s.shot || p.idea}`,
+    s.on_screen_text
+      ? `Show this text on the image, spelled exactly, large and easy to read, placed where it does not cover the product: "${s.on_screen_text}"`
+      : "No text on the image.",
+    p.changes && `Direction from the business owner: ${p.changes}`,
+  ];
+  let n = 1;
+  if (hasRef) {
+    lines.push(
+      `Attached image ${n++} is an ad from another brand to use as the model. Copy its layout, composition, lighting and style. ` +
+        "Do not copy its product, brand name, logo, text or the identity of any person in it.",
+    );
+  }
+  if (productCount) {
+    lines.push(
+      `Attached image${productCount > 1 ? `s ${n} to ${n + productCount - 1} show` : ` ${n} shows`} the real product, ${p.product_name || "the product"}` +
+        `${p.product_notes ? ` (${p.product_notes})` : ""}. Reproduce it exactly: same shape, proportions, colour, pattern and material.`,
+    );
+    n += productCount;
+  } else if (p.product_name) {
+    lines.push(`The product is ${p.product_name}${p.product_notes ? `: ${p.product_notes}` : ""}.`);
+  }
+  if (hasLogo) lines.push(`Attached image ${n} is the brand logo. Place it small and clean in a corner, reproduced exactly.`);
+  return lines.filter(Boolean).join("\n");
+}
+
 function framePrompt(p: Project, s: Scene, hasRef: boolean, productCount: number, hasLogo: boolean, redoNote?: string): string {
+  if (p.kind === "image" && !redoNote) return imagePrompt(p, s, hasRef, productCount, hasLogo);
   if (redoNote) {
     return (
-      "The first attached image is the current frame of a vertical 9:16 video ad. Make this one change and keep everything else exactly as it is " +
+      (p.kind === "image"
+        ? `The first attached image is a ${p.aspect ?? "4:5"} social media ad image. Make this one change and keep everything else exactly as it is `
+        : "The first attached image is the current frame of a vertical 9:16 video ad. Make this one change and keep everything else exactly as it is ") +
       `(same person, setting, framing and lighting): ${redoNote}\n` +
       (productCount ? `The other attached image${productCount > 1 ? "s show" : " shows"} the real product (${p.product_name}). It must stay true to those photos.` : "")
     );
@@ -174,14 +207,16 @@ export async function makeFrame(store: Store, p: Project, s: Scene, redoNote?: s
     const products = p.product_paths.slice(0, 3);
     for (const path of products) refs.push({ data: await store.readFile(path), mime: mimeOf(path) });
     const useLogo = !editing && Boolean(p.logo_path);
+    const aspect = p.kind === "image" ? (p.aspect ?? "4:5") : "9:16";
     if (useLogo) refs.push({ data: await store.readFile(p.logo_path!), mime: mimeOf(p.logo_path!) });
 
     const frame = await renderFrame({
       model,
       prompt: framePrompt(p, s, !editing && Boolean(s.ref_path), products.length, useLogo, editing ? redoNote : undefined),
       refs,
-      label: `Shot ${s.idx + 1}`,
+      label: p.kind === "image" ? `Version ${s.idx + 1}` : `Shot ${s.idx + 1}`,
       cardText: redoNote ? `${s.shot} (${redoNote})` : s.shot,
+      aspect,
     });
     const frame_path = `${p.owner}/${p.id}/frame-${uid()}.jpg`;
     await store.putFile(frame_path, frame, "image/jpeg");

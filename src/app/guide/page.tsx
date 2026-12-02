@@ -61,8 +61,8 @@ const TESTS: Test[] = [
     cost: "About $0.03",
     steps: [
       {
-        action: <>Click the blue {b("New video")} button at the top of the side menu.</>,
-        expect: [<>The {b("New video")} screen, with {b("Copy a video")} already selected (dark outline).</>],
+        action: <>Click the blue {b("Create")} button at the top of the side menu.</>,
+        expect: [<>The {b("Create")} screen, with {b("Copy a video")} already selected (dark outline).</>],
       },
       {
         action: <>Without choosing any file, click {b("Break the video into shots, about $0.03")}.</>,
@@ -386,7 +386,7 @@ const TESTS: Test[] = [
       {
         action: (
           <>
-            Click {b("New video")}, then click {b("Start from an idea")}.
+            Click {b("Create")}, then click {b("Video from an idea")}.
           </>
         ),
         expect: [
@@ -409,6 +409,53 @@ const TESTS: Test[] = [
       {
         action: <>Carry on through Frames, Draft and Final as in the tests above.</>,
         expect: [<>Everything works the same, except frames have no Original thumbnail in the corner.</>],
+      },
+    ],
+  },
+  {
+    id: "image-post",
+    title: "Make an image post",
+    cost: "About $0.04 an image",
+    steps: [
+      {
+        action: <>Click {b("Create")}, then {b("Image post")}.</>,
+        expect: [
+          <>Fields for {b("What the image shows")}, an ad image to copy, text on the image, {b("Shape")} and {b("Versions to compare")}. The button shows the number of images and the price.</>,
+        ],
+      },
+      {
+        action: <>Leave the description and the ad image empty and click the blue button.</>,
+        expect: [<>A red message asking you to describe the image or add an ad image to copy. Nothing is charged.</>],
+      },
+      {
+        action: <>Describe the image, add a product photo, type a short text such as &ldquo;20% off this week&rdquo;, pick 4:5 and 2 versions, and click the blue button.</>,
+        expect: [<>The image screen opens and both versions start straight away, &ldquo;Making the image&rdquo;, then appear side by side in the shape you picked.</>],
+        check: [
+          <>Is the product true to the photo in each version?</>,
+          <>Is the text spelled exactly as typed? Image models sometimes misspell words.</>,
+        ],
+      },
+      {
+        action: <>Under one version, type a change such as &ldquo;Make the text bigger&rdquo; and click {b("Change it")}.</>,
+        expect: [<>Only that version is redone, with the change applied.</>],
+      },
+      {
+        action: <>Click {b("Make another version")} in the right panel.</>,
+        expect: [<>A new version is added and made from the same brief.</>],
+      },
+      {
+        action: <>Click {b("Use this one")} under the version you like.</>,
+        expect: [
+          <>It gets a green outline and a {b("Picked")} label, and the right panel shows it with {b("Download the image")} and {b("Schedule a post")}.</>,
+        ],
+      },
+      {
+        action: <>Click {b("Videos")} in the side menu, then the {b("Finished")} tab.</>,
+        expect: [<>The image post is listed with its picked image. Clicking it opens the image with Download and Schedule a post.</>],
+      },
+      {
+        action: <>Repeat with an ad image to copy instead of a description.</>,
+        check: [<>Does each version copy the ad&apos;s layout and style, without its brand, logo or text?</>],
       },
     ],
   },
@@ -762,7 +809,7 @@ export default function Guide() {
         <section id="where" className="space-y-4">
           <h2 className={h2}>Where everything is</h2>
           <p className="text-sm text-graphite">
-            The side menu on the left is on every screen (a bar across the top on a phone). The blue {b("New video")} button starts a video. Under it,{" "}
+            The side menu on the left is on every screen (a bar across the top on a phone). The blue {b("Create")} button starts a video or an image post. Under it,{" "}
             {b("This week")} lists posts to approve, {b("Calendar")} and {b("Campaigns")} plan where finished videos are posted, {b("Videos")} lists every
             video, {b("Brand")} holds what the AI knows about the business, {b("Insights")} shows spend and activity, {b("Models")} shows prices, and{" "}
             {b("Guide")} opens this page.
@@ -798,10 +845,10 @@ export default function Guide() {
                 <tr>
                   <td className={td}>
                     <Link href="/new" className="font-semibold underline">
-                      New video
+                      Create
                     </Link>
                   </td>
-                  <td className={td}>Click the blue {b("New video")} button</td>
+                  <td className={td}>Click the blue {b("Create")} button</td>
                   <td className={td}>Give the video to copy, or an idea, and your product photos</td>
                 </tr>
                 <tr>

@@ -13,8 +13,8 @@ export const GET = route(async ({ store, owner }): Promise<PostRow[]> => {
       const project = await store.get<Project>("projects", id);
       if (!project) return;
       const scenes = await store.list<Scene>("scenes", { project_id: id }, "idx");
-      const cover = scenes.find((s) => s.frame_path)?.frame_path ?? scenes.find((s) => s.ref_path)?.ref_path ?? null;
-      projects.set(id, { id, title: project.title, cover: fileUrl(cover), video: fileUrl(project.final_path) });
+      const cover = (project.kind === "image" ? project.final_path : null) ?? scenes.find((s) => s.frame_path)?.frame_path ?? scenes.find((s) => s.ref_path)?.ref_path ?? null;
+      projects.set(id, { id, title: project.title, cover: fileUrl(cover), video: fileUrl(project.final_path), kind: project.kind ?? "video" });
     }),
   );
   return posts.map((p) => ({ ...p, project: p.project_id ? (projects.get(p.project_id) ?? null) : null }));

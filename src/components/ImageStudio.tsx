@@ -1,0 +1,262 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, inBatches } from "@/lib/api";
+import { IMAGE_MODELS, imageModel, money } from "@/lib/models";
+import type { Connections, ProjectState, Scene } from "@/lib/types";
+
+const file = (path: string | null) => (path ? `/api/files/${path}` : undefined);
+const SHAPE: Record<string, { label: string; cls: string }> = {
+  "4:5": { label: "Feed post, 4:5", cls: "aspect-[4/5]" },
+  "1:1": { label: "Square, 1:1", cls: "aspect-square" },
+  "9:16": { label: "Story or reel cover, 9:16", cls: "aspect-[9/16]" },
+};
+
+/** The screen for an image post: versions side by side, change one with a note, pick the one to use. */
+export default function ImageStudio({ initial, conn }: { initial: ProjectState; conn: Connections }) {
+  const router = useRouter();
+  const [state, setState] = useState(initial);
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const started = useRef(false);
+  const { project: p, scenes, jobs } = state;
+  const model = imageModel(p.frame_model);
+  const shape = SHAPE[p.aspect ?? "4:5"] ?? SHAPE["4:5"];
+  const spent = jobs.reduce((n, j) => n + Number(j.cost), 0);
+
+  const mark = (id: string, on: boolean) =>
+    setPending((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const make = useCallback(async (list: Scene[], note?: string) => {
+    await inBatches(list, 2, async (s) => {
+      mark(s.id, true);
+      try {
+        setState(await api<ProjectState>(`/api/scenes/${s.id}/frame`, { json: { note } }));
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        mark(s.id, false);
+      }
+    });
+  }, []);
+
+  // A new image post arrives with its versions waiting; make them straight away (the cost was shown on the form).
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const waiting = initial.scenes.filter((s) => s.frame_status === "none");
+    if (waiting.length) Promise.resolve().then(() => make(waiting));
+  }, [initial.scenes, make]);
+
+  async function run(label: string, fn: () => Promise<void>) {
+    setBusy(label);
+    setError("");
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const modelOk = (via: string) => (via === "gemini" ? conn.gemini : via === "openai" ? conn.openai : true);
+  const price = model.rate ? money(model.rate) : "free";
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-2 border-b border-line bg-sheet px-5 py-4">
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold tracking-tight">{p.title}</h1>
+          <p className="text-xs text-graphite">
+            Image post, {shape.label.toLowerCase()}, {scenes.length} {scenes.length === 1 ? "version" : "versions"}, {spent ? `${money(spent)} spent` : "nothing spent yet"}
+          </p>
+        </div>
+        <button
+          className="ml-auto text-xs font-medium text-graphite underline hover:text-redo"
+          onClick={() => {
+            if (!window.confirm(`Delete "${p.title}" and every version made for it?`)) return;
+            run("Deleting", async () => {
+              await api(`/api/projects/${p.id}`, { method: "DELETE" });
+              router.push("/");
+            });
+          }}
+        >
+          Delete image post
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="border-b border-redo/30 bg-redo/10 px-5 py-2 text-sm text-redo">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-1 flex-col lg:flex-row">
+        <section className="min-w-0 flex-1 p-5">
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {scenes.map((s) => (
+              <Version
+                key={s.id}
+                scene={s}
+                shapeCls={shape.cls}
+                picked={Boolean(s.frame_path) && s.frame_path === p.final_path}
+                making={pending.has(s.id) || s.frame_status === "working"}
+                price={price}
+                onPick={() => run("Picking", async () => setState(await api<ProjectState>(`/api/projects/${p.id}/choose`, { json: { scene_id: s.id } })))}
+                onRedo={(note) => make([s], note)}
+                onRemove={() => run("Removing", async () => setState(await api<ProjectState>(`/api/scenes/${s.id}`, { method: "DELETE" })))}
+              />
+            ))}
+          </ul>
+        </section>
+
+        <aside className="w-full shrink-0 space-y-6 border-t border-line bg-sheet p-5 lg:w-80 lg:border-l lg:border-t-0">
+          <div className="space-y-2.5">
+            <h2 className="text-base font-bold">{p.final_path ? "Your image" : "Pick the one to use"}</h2>
+            {p.final_path ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={file(p.final_path)} alt="The picked version" className={`${shape.cls} w-full rounded-md object-cover ring-1 ring-line`} />
+                <a className="btn btn-go w-full" href={`${file(p.final_path)}?download`}>
+                  Download the image
+                </a>
+                <a className="btn btn-plain w-full" href={`/calendar?video=${p.id}`}>
+                  Schedule a post
+                </a>
+              </>
+            ) : (
+              <p className="text-sm text-graphite">Compare the versions, fix any with a note, then click Use this one. A version costs about {price}.</p>
+            )}
+          </div>
+
+          <div className="space-y-2.5">
+            <h2 className="text-sm font-bold">The brief</h2>
+            <p className="text-sm text-graphite">{scenes[0]?.shot || p.idea || "Copy the reference ad with our product."}</p>
+            {scenes[0]?.on_screen_text && (
+              <p className="text-sm">
+                <span className="font-medium">Text on the image:</span> {scenes[0].on_screen_text}
+              </p>
+            )}
+            {scenes[0]?.ref_path && (
+              <figure>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={file(scenes[0].ref_path)} alt="The ad being copied" className="max-h-40 rounded-md ring-1 ring-line" />
+                <figcaption className="mt-1 text-xs text-graphite">The ad being copied</figcaption>
+              </figure>
+            )}
+          </div>
+
+          <div className="space-y-2.5">
+            <label className="label" htmlFor="img-model">
+              Images made by
+            </label>
+            <select
+              id="img-model"
+              className="field"
+              value={p.frame_model}
+              onChange={(e) => run("Saving", async () => setState(await api<ProjectState>(`/api/projects/${p.id}`, { method: "PATCH", json: { frame_model: e.target.value } })))}
+            >
+              {IMAGE_MODELS.map((m) => (
+                <option key={m.id} value={m.id} disabled={!modelOk(m.via)}>
+                  {m.name}, {m.rate ? `$${m.rate.toFixed(3)} an image` : "free"}
+                  {modelOk(m.via) ? "" : " (needs a key)"}
+                </option>
+              ))}
+            </select>
+            <button
+              className="btn btn-plain w-full"
+              disabled={Boolean(busy) || scenes.length >= 8}
+              onClick={() =>
+                run("Adding", async () => {
+                  const next = await api<ProjectState>(`/api/projects/${p.id}/scenes`, { method: "POST" });
+                  setState(next);
+                  const added = next.scenes[next.scenes.length - 1];
+                  await make([added]);
+                })
+              }
+            >
+              {busy === "Adding" ? "Making another version" : `Make another version, ${price}`}
+            </button>
+          </div>
+
+          <p className="text-sm">
+            <span className="font-bold">Spent on this image post:</span> {spent ? money(spent) : "$0"}
+          </p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Version({
+  scene: s,
+  shapeCls,
+  picked,
+  making,
+  price,
+  onPick,
+  onRedo,
+  onRemove,
+}: {
+  scene: Scene;
+  shapeCls: string;
+  picked: boolean;
+  making: boolean;
+  price: string;
+  onPick: () => void;
+  onRedo: (note?: string) => Promise<void>;
+  onRemove: () => void;
+}) {
+  const [note, setNote] = useState("");
+  const src = file(s.frame_path);
+  return (
+    <li className={`rounded-lg bg-sheet p-3 ring-1 ${picked ? "ring-2 ring-ok" : "ring-line"}`}>
+      <div className="mb-2 flex items-center justify-between text-xs font-medium text-graphite">
+        <span>Version {s.idx + 1}</span>
+        {picked && <span className="rounded-sm bg-ok px-1.5 py-0.5 font-semibold text-white">Picked</span>}
+      </div>
+      <div className={`relative ${shapeCls} w-full overflow-hidden rounded-md bg-[#0c141b]`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {src && <img src={src} alt={`Version ${s.idx + 1}`} className={`h-full w-full object-cover ${making ? "opacity-30" : ""}`} />}
+        {making && <div className="developing absolute inset-0 grid place-items-center text-sm font-medium text-white">Making the image</div>}
+        {!src && !making && (
+          <div className="absolute inset-0 grid place-items-center px-3 text-center text-sm text-haze">{s.frame_status === "failed" ? "This version failed" : "Not made yet"}</div>
+        )}
+      </div>
+      <div className="mt-3 space-y-2">
+        <button className={`btn w-full ${picked ? "border border-ok bg-ok/10 text-ok" : "btn-go"}`} disabled={!src || making || picked} onClick={onPick}>
+          {picked ? "This is the one" : "Use this one"}
+        </button>
+        <form
+          className="space-y-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onRedo(note.trim() || undefined).then(() => setNote(""));
+          }}
+        >
+          <label className="label" htmlFor={`note-${s.id}`}>
+            What to change
+          </label>
+          <textarea id={`note-${s.id}`} rows={2} className="field" placeholder="Make the price bigger" value={note} onChange={(e) => setNote(e.target.value)} />
+          <button className="btn btn-plain w-full" disabled={making}>
+            {src ? (note.trim() ? `Change it, ${price}` : `Try a new one, ${price}`) : `Make it, ${price}`}
+          </button>
+        </form>
+        {s.error && <p className="text-xs text-redo">{s.error}</p>}
+        {!picked && (
+          <button onClick={onRemove} className="text-xs font-medium text-graphite underline hover:text-redo">
+            Remove version
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}

@@ -15,8 +15,9 @@ interface Row {
   seconds: number;
   spent: number;
   cover: string | null;
-  /** The joined final video, once it exists. */
+  /** The finished file, once it exists: the joined video, or the picked image. */
   video: string | null;
+  kind: "video" | "image";
 }
 
 type Filter = "all" | "finished" | "progress";
@@ -42,14 +43,19 @@ function Player({ row, onClose }: { row: Row; onClose: () => void }) {
           <div className="min-w-0">
             <p className="truncate font-semibold">{row.title}</p>
             <p className="text-xs text-graphite">
-              {row.shots} shots, {row.seconds}s, {row.spent ? `${money(row.spent)} spent` : "nothing spent"}
+              {row.kind === "image" ? `Image post, ${row.shots} versions` : `${row.shots} shots, ${row.seconds}s`}, {row.spent ? `${money(row.spent)} spent` : "nothing spent"}
             </p>
           </div>
           <button onClick={onClose} className="text-sm font-medium text-graphite hover:text-ink">
             Close
           </button>
         </div>
-        <video src={row.video!} poster={row.cover ?? undefined} controls autoPlay playsInline className="aspect-[9/16] max-h-[64vh] w-full rounded bg-ink" />
+        {row.kind === "image" ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={row.video!} alt={row.title} className="max-h-[64vh] w-full rounded bg-ink object-contain" />
+        ) : (
+          <video src={row.video!} poster={row.cover ?? undefined} controls autoPlay playsInline className="aspect-[9/16] max-h-[64vh] w-full rounded bg-ink" />
+        )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <a className="btn btn-go" href={`${row.video}?download`}>
             Download
@@ -86,7 +92,7 @@ export default function Videos() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">Videos</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Videos and images</h1>
       {error && <p className="mt-4 text-sm text-redo">{error}</p>}
 
       {rows && rows.length > 0 && (
@@ -107,16 +113,18 @@ export default function Videos() {
 
       {rows?.length === 0 && (
         <div className="mt-8 max-w-xl rounded-lg border border-dashed border-ink/30 p-8">
-          <p className="text-lg font-semibold">No videos yet.</p>
+          <p className="text-lg font-semibold">Nothing made yet.</p>
           <p className="mt-2 text-sm text-graphite">Pick an ad you like, add your product photo, and approve each frame before any video is paid for.</p>
           <Link href="/new" className="btn btn-go mt-5">
-            Make the first video
+            Make the first video or image
           </Link>
         </div>
       )}
       {rows && rows.length > 0 && shown.length === 0 && (
         <p className="mt-6 text-sm text-graphite">
-          {filter === "finished" ? "No finished videos yet. A video is finished once its final clips are joined, on step 4." : "Every video is finished."}
+          {filter === "finished"
+            ? "Nothing finished yet. A video is finished once its final clips are joined on step 4; an image post once you pick a version."
+            : "Everything is finished."}
         </p>
       )}
 
@@ -127,21 +135,30 @@ export default function Videos() {
               <div className="relative aspect-[9/16] overflow-hidden rounded-md bg-ink">
                 {r.cover ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={r.cover} alt="" className="h-full w-full object-cover transition-opacity group-hover:opacity-85" />
+                  <img
+                    src={r.cover}
+                    alt=""
+                    // Image posts are 4:5 or square, so show them whole rather than cropped to the tall card.
+                    className={`h-full w-full transition-opacity group-hover:opacity-85 ${r.kind === "image" ? "bg-[#e4e8ee] object-contain" : "object-cover"}`}
+                  />
                 ) : (
                   <div className="flex h-full items-center justify-center text-sm text-haze">No frames yet</div>
                 )}
                 {r.video && (
                   <span className="absolute inset-0 grid place-items-center">
-                    <span className="grid h-12 w-12 place-items-center rounded-full bg-ink/70 text-lg text-white ring-2 ring-white/80 group-hover:bg-brand" aria-hidden>
-                      ▶
-                    </span>
+                    {r.kind === "image" ? null : (
+                      <span className="grid h-12 w-12 place-items-center rounded-full bg-ink/70 text-lg text-white ring-2 ring-white/80 group-hover:bg-brand" aria-hidden>
+                        ▶
+                      </span>
+                    )}
                   </span>
                 )}
               </div>
               <p className="mt-2 truncate text-sm font-semibold">{r.title}</p>
               <p className="text-xs text-graphite">
-                {r.video ? "Finished" : STAGE_LABEL[r.stage]}, {r.shots} shots, {r.seconds}s
+                {r.kind === "image"
+                  ? `Image post, ${r.video ? "finished" : "picking a version"}, ${r.shots} versions`
+                  : `${r.video ? "Finished" : STAGE_LABEL[r.stage]}, ${r.shots} shots, ${r.seconds}s`}
               </p>
               <p className="text-xs text-graphite">{r.spent ? `${money(r.spent)} spent` : "Nothing spent"}</p>
             </>
@@ -149,7 +166,7 @@ export default function Videos() {
           return (
             <li key={r.id}>
               {r.video ? (
-                <button onClick={() => setPlaying(r)} className="group block w-full text-left" aria-label={`Play ${r.title}`}>
+                <button onClick={() => setPlaying(r)} className="group block w-full text-left" aria-label={`${r.kind === "image" ? "View" : "Play"} ${r.title}`}>
                   {card}
                 </button>
               ) : (

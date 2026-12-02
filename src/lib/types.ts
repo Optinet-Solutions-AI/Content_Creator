@@ -10,6 +10,13 @@ export interface Project {
   title: string;
   /** copy: recreate a reference video. idea: start from a written idea. */
   mode: "copy" | "idea";
+  /**
+   * What is being made. Missing on rows saved before image posts existed, which are videos.
+   * An image post's versions are its scenes; the chosen one becomes final_path.
+   */
+  kind?: "video" | "image";
+  /** Shape of an image post. Videos are always 9:16. */
+  aspect?: "9:16" | "4:5" | "1:1";
   idea: string;
   source_path: string | null;
   product_name: string;
@@ -152,7 +159,8 @@ export interface Activity {
 }
 
 export interface PostRow extends Post {
-  project: { id: string; title: string; cover: string | null; video: string | null } | null;
+  /** video is the finished file: an MP4 for a video, a JPEG for an image post. */
+  project: { id: string; title: string; cover: string | null; video: string | null; kind: "video" | "image" } | null;
 }
 
 export interface CampaignRow extends Campaign {

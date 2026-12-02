@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { MEDIA_BUCKET, browserClient } from "@/lib/supabase-browser";
 import type { Connections } from "@/lib/types";
@@ -34,6 +34,7 @@ async function uploadDirect(form: FormData): Promise<FormData> {
     else if (value.size === 0) continue;
     else if (key === "source") out.set("source_path", await send(value, "source"));
     else if (key === "logo") out.set("logo_path", await send(value, "logo"));
+    else if (key === "reference") out.set("reference_path", await send(value, "reference"));
     else if (key === "products" && products < 3) out.append("product_path", await send(value, `product-${++products}`));
   }
   return out;
@@ -41,9 +42,20 @@ async function uploadDirect(form: FormData): Promise<FormData> {
 
 export default function NewVideo() {
   const router = useRouter();
-  const [mode, setMode] = useState<"copy" | "idea">("copy");
+  const [mode, setMode] = useState<"copy" | "idea" | "image">("copy");
+  const [versions, setVersions] = useState(2);
+  const [imageRate, setImageRate] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // The price of one image with the model a new image post starts on.
+  useEffect(() => {
+    api<Connections>("/api/connections").then(
+      (c) => setImageRate(c.gemini ? 0.0504 : c.openai ? 0.041 : 0),
+      () => {},
+    );
+  }, []);
+  const imagesCost = imageRate === null ? "" : imageRate ? `, about $${(imageRate * versions).toFixed(2)}` : ", free";
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,7 +73,7 @@ export default function NewVideo() {
     }
   }
 
-  const option = (value: "copy" | "idea", title: string, blurb: string) => (
+  const option = (value: "copy" | "idea" | "image", title: string, blurb: string) => (
     <button
       type="button"
       onClick={() => setMode(value)}
@@ -75,15 +87,16 @@ export default function NewVideo() {
 
   return (
     <form onSubmit={create} className="mx-auto w-full max-w-2xl px-5 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">New video</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Create</h1>
       <p className="mt-1 text-sm text-graphite">
-        Two things are enough: {mode === "copy" ? "the video to copy" : "your idea"} and a photo of your product. The rest is worked out for you, and you can
-        correct it on the next screen.
+        Two things are enough: {mode === "copy" ? "the video to copy" : mode === "image" ? "what the image shows, or an ad image to copy," : "your idea"} and a
+        photo of your product. The rest is worked out for you, and you can correct it on the next screen.
       </p>
 
       <div className="mt-6 flex gap-3">
         {option("copy", "Copy a video", "Recreate an ad you like, shot for shot, with your product in it.")}
-        {option("idea", "Start from an idea", "Describe the video and get a storyboard to edit.")}
+        {option("idea", "Video from an idea", "Describe the video and get a storyboard to edit.")}
+        {option("image", "Image post", "A single ad image, made from a description or copied from an ad you like.")}
       </div>
 
       <div className="mt-6 space-y-5">
@@ -98,6 +111,59 @@ export default function NewVideo() {
               A link to a Facebook, Instagram or TikTok page does not work yet. Save the video from there and upload it.
             </p>
           </div>
+        ) : mode === "image" ? (
+          <>
+            <div>
+              <label className="label" htmlFor="idea">
+                What the image shows
+              </label>
+              <textarea
+                id="idea"
+                name="idea"
+                rows={3}
+                className="field"
+                placeholder="The kaftan laid flat on a linen bed, morning light through the window, a coffee cup beside it."
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="reference">
+                An ad image to copy, optional
+              </label>
+              <input id="reference" name="reference" type="file" accept="image/*" className="field" />
+              <p className="mt-1 text-xs text-graphite">Its layout and style are copied; its product, brand and text are not.</p>
+            </div>
+            <div>
+              <label className="label" htmlFor="image_text">
+                Text on the image, optional
+              </label>
+              <input id="image_text" name="image_text" className="field" placeholder="20% off this week only" />
+              <p className="mt-1 text-xs text-graphite">Keep it short. Check the spelling on each version before you use it.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="label" htmlFor="aspect">
+                  Shape
+                </label>
+                <select id="aspect" name="aspect" className="field" defaultValue="4:5">
+                  <option value="4:5">Feed post, 4:5</option>
+                  <option value="1:1">Square, 1:1</option>
+                  <option value="9:16">Story or reel cover, 9:16</option>
+                </select>
+              </div>
+              <div>
+                <label className="label" htmlFor="versions">
+                  Versions to compare
+                </label>
+                <select id="versions" name="versions" className="field" value={versions} onChange={(e) => setVersions(Number(e.target.value))}>
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </>
         ) : (
           <div>
             <label className="label" htmlFor="idea">
@@ -115,12 +181,14 @@ export default function NewVideo() {
           <p className="mt-1 text-xs text-graphite">Clear, well-lit photos. Every frame is built from them, so they decide how true the product looks.</p>
         </div>
 
-        <div>
-          <label className="label" htmlFor="changes">
-            Anything to change from the original? Optional
-          </label>
-          <input id="changes" name="changes" className="field" placeholder="Shoot it in daylight. End on our 10% launch offer." />
-        </div>
+        {mode !== "image" && (
+          <div>
+            <label className="label" htmlFor="changes">
+              Anything to change from the original? Optional
+            </label>
+            <input id="changes" name="changes" className="field" placeholder="Shoot it in daylight. End on our 10% launch offer." />
+          </div>
+        )}
 
         <details className="rounded-md border border-line bg-sheet/60 px-4 py-3">
           <summary className="cursor-pointer text-sm font-semibold">Set the details yourself</summary>
@@ -158,7 +226,13 @@ export default function NewVideo() {
 
       {error && <p className="mt-5 text-sm text-redo">{error}</p>}
       <button className="btn btn-go mt-6" disabled={busy}>
-        {busy ? "Uploading" : mode === "copy" ? "Break the video into shots, about $0.03" : "Write the storyboard, about $0.03"}
+        {busy
+          ? "Uploading"
+          : mode === "copy"
+            ? "Break the video into shots, about $0.03"
+            : mode === "image"
+              ? `Make ${versions} ${versions === 1 ? "image" : "images"}${imagesCost}`
+              : "Write the storyboard, about $0.03"}
       </button>
     </form>
   );
