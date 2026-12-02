@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import type { Brand } from "@/lib/types";
 
@@ -41,6 +42,29 @@ const ABOUT: [TextKey, string, string, boolean][] = [
   ["industry", "Industry", "Hospitality", false],
 ];
 
+/** True when an image's visible pixels are mostly light, so it needs a dark background to be seen. */
+function isLight(img: HTMLImageElement): boolean {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 48;
+    c.height = 48;
+    const ctx = c.getContext("2d");
+    if (!ctx) return false;
+    ctx.drawImage(img, 0, 0, 48, 48);
+    const d = ctx.getImageData(0, 0, 48, 48).data;
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 100) continue;
+      sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      n++;
+    }
+    return n > 0 && sum / n > 200;
+  } catch {
+    return false;
+  }
+}
+
 /** The brand profile: read from the website, corrected by hand, used by every caption and quality check. */
 export default function BrandView() {
   const [form, setForm] = useState<Form>(EMPTY);
@@ -48,6 +72,8 @@ export default function BrandView() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
+  // A light logo (often white, for use over photos) is shown on a dark background, and a dark one on light.
+  const [lightLogo, setLightLogo] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -120,7 +146,7 @@ export default function BrandView() {
   return (
     <div className="mx-auto w-full max-w-3xl px-5 py-6">
       <h1 className="text-2xl font-bold tracking-tight">Brand</h1>
-      <p className="mt-1 text-sm text-graphite">Start with your website. The rest is read from it, and every caption and quality check uses what is here.</p>
+      <p className="mt-1 text-sm text-graphite">Read your website, check what it found, save, and start creating. Every video, image and caption uses this profile.</p>
 
       <section className="mt-6 rounded-lg border border-line bg-sheet p-5">
         <label className="label" htmlFor="b-website">
@@ -168,12 +194,19 @@ export default function BrandView() {
           <div>
             <p className="label">Logo</p>
             <div
-              className="grid h-20 place-items-center rounded-md border border-line"
-              // A checkerboard, so white and dark logos both stay visible.
-              style={{ background: "repeating-conic-gradient(#c9d1d9 0% 25%, #eef1f4 0% 50%) 50% / 16px 16px" }}
+              className={`grid h-20 place-items-center rounded-md border border-line ${lightLogo ? "bg-[#2b3036]" : "bg-table"}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {saved?.logo ? <img src={saved.logo} alt="Your logo" className="max-h-16 max-w-[180px] object-contain" /> : <span className="text-xs text-graphite">No logo yet</span>}
+              {saved?.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={saved.logo}
+                  alt="Your logo"
+                  className="max-h-16 max-w-[180px] object-contain"
+                  onLoad={(e) => setLightLogo(isLight(e.currentTarget))}
+                />
+              ) : (
+                <span className="text-xs text-graphite">No logo yet</span>
+              )}
             </div>
             <label className="btn btn-plain mt-2 w-full cursor-pointer">
               {busy === "Uploading" ? "Uploading" : saved?.logo ? "Change logo" : "Upload logo"}
@@ -201,20 +234,6 @@ export default function BrandView() {
         </div>
       </section>
 
-      <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-        <h2 className="text-base font-bold">Social profiles</h2>
-        <p className="mt-0.5 text-xs text-graphite">Found on your website when it links to them. Check they are yours.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {SOCIAL.map(([k, label, ph]) => (
-            <div key={k}>
-              <label className="label" htmlFor={`b-${k}`}>
-                {label}
-              </label>
-              <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-            </div>
-          ))}
-        </div>
-      </section>
 
 
       <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
@@ -238,11 +257,39 @@ export default function BrandView() {
 
       {error && <p className="mt-4 rounded-md border border-redo/30 bg-redo/10 px-3 py-2 text-sm text-redo">{error}</p>}
 
+      {saved && (
+        <details className="mt-5 rounded-lg border border-line bg-sheet p-5" open={SOCIAL.some(([k]) => Boolean(form[k]))}>
+          <summary className="cursor-pointer text-base font-bold">
+            Social profiles <span className="text-sm font-normal text-graphite">optional</span>
+          </summary>
+          <p className="mt-1 text-xs text-graphite">Add them any time. Ones linked from your website are filled in for you; check they are yours.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {SOCIAL.map(([k, label, ph]) => (
+              <div key={k}>
+                <label className="label" htmlFor={`b-${k}`}>
+                  {label}
+                </label>
+                <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+
       <div className="sticky bottom-0 mt-5 flex items-center gap-3 border-t border-line bg-table/95 py-3 backdrop-blur">
         <span className="text-xs text-graphite">{dirty ? "Unsaved changes" : saved ? `Saved ${new Date(saved.updated_at).toLocaleString()}` : "Not saved yet"}</span>
-        <button className="btn btn-go ml-auto" disabled={!dirty || Boolean(busy)} onClick={() => run("Saving", () => save())}>
-          {busy === "Saving" ? "Saving" : "Save brand"}
-        </button>
+        <div className="ml-auto flex gap-2">
+          {(dirty || !saved) && (
+            <button className="btn btn-go" disabled={!form.name.trim() || Boolean(busy)} onClick={() => run("Saving", () => save())}>
+              {busy === "Saving" ? "Saving" : "Save brand"}
+            </button>
+          )}
+          {saved && !dirty && (
+            <Link href="/new" className="btn btn-go">
+              Start creating
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );
