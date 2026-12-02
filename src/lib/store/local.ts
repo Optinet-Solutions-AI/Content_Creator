@@ -21,9 +21,9 @@ function db(): Db {
     g.__localDb = fs.existsSync(DB_FILE)
       ? (JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as Db)
       : ({} as Db);
-    // Files saved before a table existed simply lack it.
-    for (const t of ["projects", "scenes", "jobs", "campaigns", "posts"] as Table[]) g.__localDb[t] ??= [];
   }
+  // Files saved, or a server started, before a table existed simply lack it.
+  for (const t of ["projects", "scenes", "jobs", "campaigns", "posts", "brands", "activity"] as Table[]) g.__localDb[t] ??= [];
   return g.__localDb;
 }
 
@@ -46,7 +46,7 @@ export function localStore(): Store {
       return "local";
     },
     async insert(table, row) {
-      db()[table].push(row as unknown as Row);
+      db()[table].push(structuredClone(row) as unknown as Row);
       save();
       return row;
     },
@@ -55,10 +55,12 @@ export function localStore(): Store {
       if (!row) throw new Error(`Nothing in ${table} with id ${id}`);
       Object.assign(row, patch);
       save();
-      return row as unknown as T;
+      return structuredClone(row) as unknown as T;
     },
     async get<T>(table: Table, id: string) {
-      return (db()[table].find((r) => r.id === id) as unknown as T) ?? null;
+      // Copies, so a caller holding a row still sees its old values after an update, as with Supabase.
+      const row = db()[table].find((r) => r.id === id);
+      return row ? (structuredClone(row) as unknown as T) : null;
     },
     async list<T>(table: Table, where: Record<string, string>, orderBy: string, ascending = true) {
       const rows = db()[table].filter((r) => Object.entries(where).every(([k, v]) => r[k] === v));
@@ -67,7 +69,7 @@ export function localStore(): Store {
         const y = b[orderBy] as string | number;
         return (x < y ? -1 : x > y ? 1 : 0) * (ascending ? 1 : -1);
       });
-      return rows as unknown as T[];
+      return structuredClone(rows) as unknown as T[];
     },
     async remove(table, id) {
       const d = db();

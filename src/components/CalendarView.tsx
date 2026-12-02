@@ -9,7 +9,7 @@ import { PLATFORM_SHORT, type CampaignRow, type PostRow } from "@/lib/types";
 import PostEditor, { draftFrom, type Draft, type VideoOption } from "./PostEditor";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const STATUS_LABEL = { draft: "Draft", scheduled: "Scheduled", posted: "Posted" };
+const STATUS_LABEL = { draft: "Draft", scheduled: "Scheduled", posted: "Posted", skipped: "Skipped" };
 
 function firstOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -189,7 +189,7 @@ export default function CalendarView() {
                     <li key={p.id}>
                       <button
                         onClick={() => setEditing(draftFrom(p))}
-                        className={`flex w-full items-center gap-1.5 rounded border-l-[3px] px-1.5 py-1 text-left text-xs hover:bg-table ${p.status === "draft" ? "border-dashed bg-sheet ring-1 ring-line ring-inset" : "bg-table/70"} ${p.status === "posted" ? "opacity-60" : ""}`}
+                        className={`flex w-full items-center gap-1.5 rounded border-l-[3px] px-1.5 py-1 text-left text-xs hover:bg-table ${p.status === "draft" ? "border-dashed bg-sheet ring-1 ring-line ring-inset" : "bg-table/70"} ${p.status === "posted" ? "opacity-60" : ""} ${p.status === "skipped" ? "line-through opacity-40" : ""}`}
                         style={{ borderLeftColor: color(p.campaign_id) }}
                         title={`${STATUS_LABEL[p.status]}: ${p.project?.title ?? "No video"}`}
                       >

@@ -1,4 +1,5 @@
 import { cleanCampaign } from "@/lib/calendar";
+import { logActivity } from "@/lib/activity";
 import { route } from "@/lib/http";
 import type { Campaign, CampaignRow, Post } from "@/lib/types";
 
@@ -15,7 +16,7 @@ export const POST = route(async ({ store, owner, req }) => {
   if (!body.name) throw new Error("Give the campaign a name.");
   if (!body.starts_on || !body.ends_on) throw new Error("Pick a start and an end date.");
   if (body.ends_on < body.starts_on) throw new Error("The end date is before the start date.");
-  return store.insert<Campaign>("campaigns", {
+  const campaign = await store.insert<Campaign>("campaigns", {
     id: crypto.randomUUID(),
     owner,
     name: body.name,
@@ -26,4 +27,6 @@ export const POST = route(async ({ store, owner, req }) => {
     platforms: body.platforms ?? [],
     created_at: new Date().toISOString(),
   });
+  await logActivity(store, owner, "campaign", `Created the campaign "${campaign.name}"`);
+  return campaign;
 });

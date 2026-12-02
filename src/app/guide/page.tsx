@@ -488,6 +488,58 @@ const TESTS: Test[] = [
     ],
   },
   {
+    id: "week-brand-insights",
+    title: "This week, Brand and Insights",
+    cost: "About $0.01 to read a website, under $0.01 a quality check",
+    steps: [
+      {
+        action: <>Click {b("Brand")} in the side menu. Type the business website and click {b("Read my website, about $0.01")}.</>,
+        expect: [
+          <>A green line saying how many fields were filled. Business name, what you sell, audience, tone, market, industry and colours fill in, plus any social accounts the site links to.</>,
+          <>Anything you had already typed is kept, not replaced.</>,
+        ],
+        check: [<>Is each field true to the business? Correct anything wrong and click {b("Save brand")}.</>],
+      },
+      {
+        action: <>Upload a logo under {b("Look")}.</>,
+        expect: [<>The logo shows in the box. It is used in the post preview.</>],
+      },
+      {
+        action: <>Click {b("This week")}. You need posts dated this week (Test 9).</>,
+        expect: [
+          <>Posts grouped by day. Each shows {b("Needs approval")}, {b("Approved")}, {b("Posted")} or {b("Skipped")}, the time, platforms, campaign and caption.</>,
+          <>A post with no platform picked is left out of {b("Approve N posts")}, with a line saying so.</>,
+        ],
+      },
+      {
+        action: <>Click a post. Try {b("Video")} and {b("As a post")} at the top left, then each tab: {b("Why")}, {b("Caption")}, {b("Quality")}, {b("Activity")}.</>,
+        expect: [
+          <>{b("As a post")} shows the post as it would look on Instagram, with your brand name and logo.</>,
+          <>{b("Quality")}: click {b("Check quality")}. A score out of 10 and up to three fixes appear, and the score shows on the post card.</>,
+          <>{b("Activity")} lists what happened to this post, newest first.</>,
+        ],
+        check: [<>Are the quality fixes sensible for this caption and your brand?</>],
+      },
+      {
+        action: <>Click {b("Approve")}, then on another post click {b("Skip")}.</>,
+        expect: [<>The approved post shows {b("Approved")}; the skipped one shows {b("Skipped")} and is struck through on the calendar.</>],
+      },
+      {
+        action: <>Click {b("Approve N posts")} at the top.</>,
+        expect: [<>Every post that needs approval and has a platform becomes {b("Approved")}.</>],
+      },
+      {
+        action: <>Click {b("Insights")}. Look at {b("Spend")}, {b("Posts")} and {b("Activity")}.</>,
+        expect: [
+          <>{b("Spend")}: totals, a bar for each day of the last 30 days (hover a bar for its amount), and spend by step and by model.</>,
+          <>{b("Posts")}: counts by status, platform and campaign.</>,
+          <>{b("Activity")}: everything recorded, newest first: videos started and finished, posts added, approved and skipped, brand updates.</>,
+        ],
+        check: [<>Do the Spend totals match the &ldquo;Spent on this video&rdquo; figures inside each video?</>],
+      },
+    ],
+  },
+  {
     id: "videos-and-models",
     title: "Videos list, deleting, and Models",
     cost: "Free",
@@ -554,6 +606,9 @@ const LIMITS: ReactNode[] = [
   </>,
   <>
     {b("Large files.")} A video over 50 MB fails to upload.
+  </>,
+  <>
+    {b("No views or likes yet.")} Insights shows spend and post counts. Views, likes and reach need posting to be connected first.
   </>,
   <>
     {b("No automatic posting.")} Scheduled posts are not sent to Instagram, Facebook, TikTok or LinkedIn yet. Someone posts them by hand and clicks Mark as
@@ -708,7 +763,8 @@ export default function Guide() {
           <h2 className={h2}>Where everything is</h2>
           <p className="text-sm text-graphite">
             The side menu on the left is on every screen (a bar across the top on a phone). The blue {b("New video")} button starts a video. Under it,{" "}
-            {b("Calendar")} and {b("Campaigns")} plan where finished videos are posted, {b("Videos")} lists every video, {b("Models")} shows prices, and{" "}
+            {b("This week")} lists posts to approve, {b("Calendar")} and {b("Campaigns")} plan where finished videos are posted, {b("Videos")} lists every
+            video, {b("Brand")} holds what the AI knows about the business, {b("Insights")} shows spend and activity, {b("Models")} shows prices, and{" "}
             {b("Guide")} opens this page.
           </p>
           <div className="overflow-x-auto rounded-md border border-line bg-sheet">

@@ -1,4 +1,5 @@
 import { checkReady, cleanPost } from "@/lib/calendar";
+import { logActivity } from "@/lib/activity";
 import { route } from "@/lib/http";
 import { fileUrl } from "@/lib/store";
 import type { Post, PostRow, Project, Scene } from "@/lib/types";
@@ -36,10 +37,22 @@ export const POST = route(async ({ store, owner, req }) => {
       platforms: clean.platforms ?? [],
       scheduled_at: clean.scheduled_at,
       status: clean.status ?? "draft",
+      quality_score: null,
+      quality_notes: "",
       created_at: new Date().toISOString(),
     };
     checkReady(post);
     created.push(await store.insert<Post>("posts", post));
+  }
+  if (created.length) {
+    const when = new Date(created[0].scheduled_at).toUTCString().slice(0, 16);
+    await logActivity(
+      store,
+      owner,
+      "post",
+      many ? `Added ${created.length} posts to the calendar` : `Added a post for ${when}`,
+      { project_id: created[0].project_id, post_id: many ? null : created[0].id },
+    );
   }
   return many ? created : created[0];
 });

@@ -7,13 +7,21 @@ const GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: "Plan",
     links: [
+      { href: "/week", label: "This week" },
       { href: "/calendar", label: "Calendar" },
       { href: "/campaigns", label: "Campaigns" },
     ],
   },
   {
     title: "Content",
-    links: [{ href: "/", label: "Videos" }],
+    links: [
+      { href: "/", label: "Videos" },
+      { href: "/brand", label: "Brand" },
+    ],
+  },
+  {
+    title: "Results",
+    links: [{ href: "/insights", label: "Insights" }],
   },
   {
     title: "Setup",

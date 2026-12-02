@@ -1,4 +1,5 @@
 import { connections, defaultModels } from "@/lib/connections";
+import { logActivity } from "@/lib/activity";
 import { route } from "@/lib/http";
 import { finalResolution, videoModel } from "@/lib/models";
 import { UNTITLED } from "@/lib/pipeline";
@@ -127,5 +128,6 @@ export const POST = route(async ({ store, owner, req }) => {
     error: null,
     created_at: new Date().toISOString(),
   });
+  await logActivity(store, owner, "video", mode === "copy" ? "Started a video by copying one" : "Started a video from an idea", { project_id: id });
   return { id: project.id };
 });

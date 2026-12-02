@@ -32,7 +32,7 @@ export async function cleanPost(store: Store, body: Partial<Post>): Promise<Part
   if (typeof body.scheduled_at === "string" && !Number.isNaN(Date.parse(body.scheduled_at))) {
     out.scheduled_at = new Date(body.scheduled_at).toISOString();
   }
-  if (body.status === "draft" || body.status === "scheduled" || body.status === "posted") out.status = body.status;
+  if (body.status === "draft" || body.status === "scheduled" || body.status === "posted" || body.status === "skipped") out.status = body.status;
   if (body.campaign_id !== undefined) {
     out.campaign_id = body.campaign_id && (await store.get("campaigns", body.campaign_id)) ? body.campaign_id : null;
   }
@@ -44,5 +44,5 @@ export async function cleanPost(store: Store, body: Partial<Post>): Promise<Part
 
 /** A post marked ready to go out must say where. */
 export function checkReady(post: Partial<Post>): void {
-  if (post.status !== "draft" && !post.platforms?.length) throw new Error("Pick at least one platform before scheduling the post.");
+  if ((post.status === "scheduled" || post.status === "posted") && !post.platforms?.length) throw new Error("Pick at least one platform before scheduling the post.");
 }

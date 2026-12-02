@@ -113,8 +113,42 @@ export interface Post {
   caption: string;
   platforms: Platform[];
   scheduled_at: string;
-  status: "draft" | "scheduled" | "posted";
+  status: "draft" | "scheduled" | "posted" | "skipped";
+  /** 0 to 10 from the AI quality check, or null when not checked. */
+  quality_score: number | null;
+  quality_notes: string;
   created_at: string;
+}
+
+/** The business the content is for. One per user. */
+export interface Brand {
+  id: string;
+  owner: string;
+  name: string;
+  website: string;
+  instagram: string;
+  facebook: string;
+  tiktok: string;
+  linkedin: string;
+  what_they_sell: string;
+  products: string;
+  audience: string;
+  tone: string;
+  market: string;
+  industry: string;
+  colors: string[];
+  logo_path: string | null;
+  updated_at: string;
+}
+
+export interface Activity {
+  id: string;
+  owner: string;
+  at: string;
+  kind: string;
+  text: string;
+  project_id: string | null;
+  post_id: string | null;
 }
 
 export interface PostRow extends Post {
@@ -137,4 +171,17 @@ export interface Connections {
   storage: "supabase" | "local";
   /** The signed-in user. Files are stored under a folder with this name. */
   userId?: string;
+}
+
+export interface Insights {
+  /** Spend per day for the last 30 days, oldest first. Days are UTC dates. */
+  daily: { day: string; amount: number }[];
+  spent30: number;
+  spentAll: number;
+  byStep: { step: string; amount: number; count: number }[];
+  byModel: { model: string; amount: number; count: number }[];
+  videos: { started: number; finished: number };
+  posts: { draft: number; scheduled: number; posted: number; skipped: number; nextWeek: number };
+  byPlatform: { platform: string; posts: number }[];
+  byCampaign: { name: string; color: string; posts: number; posted: number }[];
 }

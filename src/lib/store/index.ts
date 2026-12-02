@@ -2,7 +2,7 @@ import "server-only";
 import { localStore } from "./local";
 import { supabaseStore } from "./supabase";
 
-export type Table = "projects" | "scenes" | "jobs" | "campaigns" | "posts";
+export type Table = "projects" | "scenes" | "jobs" | "campaigns" | "posts" | "brands" | "activity";
 
 /**
  * Everything the app needs from a database and a file bucket.
