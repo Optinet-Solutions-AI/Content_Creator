@@ -670,6 +670,7 @@ const LIMITS: ReactNode[] = [
 ];
 
 const SECTIONS = [
+  { id: "new", title: "What's new: test these first" },
   { id: "before", title: "Before you start" },
   { id: "where", title: "Where everything is" },
   ...TESTS.map((t, i) => ({ id: t.id, title: `Test ${i + 1}: ${t.title}` })),
@@ -732,6 +733,61 @@ export default function Guide() {
             </span>
           </p>
         </header>
+
+        <section id="new" className="space-y-3 rounded-lg border border-brand/30 bg-brand/5 p-5">
+          <h2 className={h2}>What&apos;s new: test these first</h2>
+          <p className="text-sm text-graphite">Added on 2 December 2026. Tick each off in your notes; anything that does not match is a bug to report.</p>
+          <ol className="list-decimal space-y-2.5 pl-5 text-sm">
+            {(
+              [
+                [
+                  "Side menu",
+                  <>The menu on the left shows {b("Create")}, then This week, Calendar, Campaigns, Videos, Brand, Insights, Models and Guide. The page you are on is highlighted in blue. On a phone it becomes a bar across the top.</>,
+                  null,
+                ],
+                ["Image posts", <>Make one image post from a description and one by copying an ad image.</>, "image-post"],
+                [
+                  "Finished videos and images",
+                  <>
+                    On {b("Videos")}, the {b("All")}, {b("Finished")} and {b("In progress")} tabs show the right counts. A finished video plays from the list with Download and
+                    Schedule a post; a finished image opens whole. An unfinished one says &ldquo;Not finished, step N of 4&rdquo; and opens its steps.
+                  </>,
+                  null,
+                ],
+                [
+                  "The video you are copying",
+                  <>
+                    Open a video made with {b("Copy a video")}. On step {b("1 Shot list")}, the right panel starts with {b("The video you are copying")}, and the uploaded ad plays
+                    there.
+                  </>,
+                  null,
+                ],
+                ["Campaigns and the calendar", <>Create a campaign, fill it with posts, edit and schedule one.</>, "calendar"],
+                ["This week, Brand and Insights", <>Read a website into Brand, review and approve posts on This week, then check Insights.</>, "week-brand-insights"],
+                [
+                  "Coming soon options",
+                  <>
+                    &ldquo;Post automatically&rdquo; in the post editor and campaign planner, and the {b("Connect")} buttons on Brand, are greyed out with a Coming soon label and
+                    cannot be clicked.
+                  </>,
+                  null,
+                ],
+              ] as [string, ReactNode, string | null][]
+            ).map(([title, body, link]) => (
+              <li key={title}>
+                <span className="font-semibold">{title}.</span> <span className="text-graphite">{body}</span>
+                {link && (
+                  <>
+                    {" "}
+                    <a href={`#${link}`} className="font-medium text-brand underline">
+                      Steps
+                    </a>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
 
         <section id="before" className="space-y-4">
           <h2 className={h2}>Before you start</h2>

@@ -22,11 +22,12 @@ interface Row {
 
 type Filter = "all" | "finished" | "progress";
 
+/** Where an unfinished video is up to. It plays here only once its final clips are joined. */
 const STAGE_LABEL: Record<Stage, string> = {
-  breakdown: "Shot list",
-  frames: "Frames to approve",
-  draft: "Draft to check",
-  final: "Final clips",
+  breakdown: "Not finished, step 1 of 4",
+  frames: "Not finished, step 2 of 4",
+  draft: "Not finished, step 3 of 4",
+  final: "Not finished, step 4 of 4",
 };
 
 /** A finished video, played over the list, with what to do next. */

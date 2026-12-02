@@ -272,6 +272,12 @@ export default function Studio() {
         </section>
 
         <aside className="w-full shrink-0 space-y-6 border-t border-line bg-sheet p-5 lg:w-80 lg:border-l lg:border-t-0">
+          {current === "breakdown" && p.source_path && (
+            <details open className="group">
+              <summary className="cursor-pointer text-sm font-bold">The video you are copying</summary>
+              <video src={file(p.source_path)} controls playsInline preload="metadata" className="mt-2 max-h-[50vh] w-full rounded bg-ink" />
+            </details>
+          )}
           {current === "breakdown" && (
             <Step
               title="Check the shot list"
