@@ -107,8 +107,8 @@ export default function BrandView() {
       await save(next);
       const logoNote = logo
         ? logo_source === "wordmark"
-          ? " The site has no logo image, so a simple text logo was made from its name; upload your real logo to replace it."
-          : " The logo was taken from the site."
+          ? " No logo could be found on the site, so a simple text logo was made from its name; upload your real logo to replace it."
+          : " The logo was cut out of your website's header, as it appears there."
         : "";
       setNote(
         (filled ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.` : "The website added nothing new to the text fields.") + logoNote,
@@ -167,7 +167,11 @@ export default function BrandView() {
           </div>
           <div>
             <p className="label">Logo</p>
-            <div className="grid h-20 place-items-center rounded-md border border-line bg-table">
+            <div
+              className="grid h-20 place-items-center rounded-md border border-line"
+              // A checkerboard, so white and dark logos both stay visible.
+              style={{ background: "repeating-conic-gradient(#c9d1d9 0% 25%, #eef1f4 0% 50%) 50% / 16px 16px" }}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {saved?.logo ? <img src={saved.logo} alt="Your logo" className="max-h-16 max-w-[180px] object-contain" /> : <span className="text-xs text-graphite">No logo yet</span>}
             </div>

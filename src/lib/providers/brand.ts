@@ -1,5 +1,6 @@
 import "server-only";
 import type { Store } from "../store";
+import { shootSite } from "./site-shot";
 import { findLogo, frequentColors, logoColors, namedColors, siteCss, wordmark, type FoundLogo } from "./site-look";
 import type { Brand } from "../types";
 
@@ -108,7 +109,11 @@ export async function readWebsite(raw: string): Promise<WebsiteRead> {
   const css = await siteCss(html, url).catch(() => "");
   const named = namedColors(css);
   const found = [...new Set([...colorsOf(html), ...frequentColors(css)])].slice(0, 10);
-  const logo = await findLogo(html, url).catch(() => null);
+  // See the site as a visitor does: a screenshot for the AI, and the logo cut out of the header.
+  const shot = await shootSite(url.href);
+  const logo: FoundLogo | null = shot?.logo
+    ? { png: shot.logo.png, source: shot.logo.kind === "text" ? "text" : "image" }
+    : await findLogo(html, url).catch(() => null);
   const fromLogo = logo ? await logoColors(logo.png).catch(() => []) : [];
   const title = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() ?? "";
   const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] ?? "";
@@ -123,16 +128,23 @@ export async function readWebsite(raw: string): Promise<WebsiteRead> {
       messages: [
         {
           role: "user",
-          content:
+          content: [
+            {
+              type: "text",
+              text:
             `Describe this business for a social media content team, from its website ${url.href}.\n` +
+            (shot ? "A screenshot of the top of the website is attached. Use it to see the brand's look and colours as a visitor does.\n" : "") +
             `Page title: ${title}\nMeta description: ${description}\n` +
             `Colours the site's theme defines by name: ${named.map((c) => `${c.name} ${c.hex}`).join(", ") || "none found"}\n` +
             `Other colours used on the site, most used first: ${found.join(", ") || "none found"}\n` +
             `Colours in its logo: ${fromLogo.join(", ") || "no logo image found"}\n\nPage text:\n${text}\n\n` +
             "Fill each field in one plain sentence or a short list, in English. `name`: the business name. `what_they_sell`: products or services in one line. " +
             "`products`: the main products or services, comma separated, with prices if shown. `audience`: who buys. `tone`: how the brand sounds, three or four words. " +
-            "`market`: country or region served. `industry`: one or two words. `colors`: up to four brand colours as #rrggbb, chosen from the colours listed above, the most important first; prefer the theme's primary, secondary and accent and the logo's colours, and include the background only when it is a distinct brand colour rather than plain white. " +
+            "`market`: country or region served. `industry`: one or two words. `colors`: up to four brand colours as #rrggbb, taken from the colours listed above or seen in the screenshot, the most important first; prefer the theme's primary, secondary and accent and the logo's colours, and include the background only when it is a distinct brand colour rather than plain white. " +
             "Write an empty string for anything the page does not show; never guess.",
+            },
+            ...(shot ? [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${shot.screenshot.toString("base64")}`, detail: "low" } }] : []),
+          ],
         },
       ],
       response_format: { type: "json_schema", json_schema: { name: "brand", strict: true, schema: SCHEMA } },

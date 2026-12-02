@@ -1,5 +1,6 @@
 import "server-only";
 import sharp from "sharp";
+import { textPath, textWidth } from "../text-shapes";
 
 // Finding a website's brand colours and logo without a browser: its stylesheets' colour
 // variables, the colours it uses most, and the best logo image it offers.
@@ -125,8 +126,11 @@ function pngFromIco(ico: Buffer): Buffer | null {
 
 export interface FoundLogo {
   png: Buffer;
-  /** Where it came from: a logo image on the page, the site's icon, or a text logo made from its name. */
-  source: "image" | "icon" | "wordmark";
+  /**
+   * Where it came from: the logo image on the page, the page's text logo cut out as it looks,
+   * the site's icon, or a text logo made from its name when nothing else was found.
+   */
+  source: "image" | "text" | "icon" | "wordmark";
 }
 
 const attr = (tag: string, name: string) => tag.match(new RegExp(`${name}=["']([^"']+)["']`, "i"))?.[1];
@@ -149,11 +153,9 @@ async function asPng(data: Buffer, type: string, minSide: number): Promise<Buffe
 export async function wordmark(name: string, color: string): Promise<Buffer> {
   const text = name.trim().slice(0, 24) || "Brand";
   const size = 120;
-  const width = Math.round(text.length * size * 0.82 + 80);
-  const safe = text.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="200">
-    <text x="50%" y="140" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="${size}" letter-spacing="18" fill="${color}">${safe}</text>
-  </svg>`;
+  const spacing = 18;
+  const width = Math.ceil(textWidth(text, size, spacing) + 80);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="200">${textPath(text, width / 2, 140, size, { fill: color, letterSpacing: spacing, anchor: "middle" })}</svg>`;
   return sharp(Buffer.from(svg)).trim().png().toBuffer();
 }
 

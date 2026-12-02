@@ -1,6 +1,7 @@
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
 import sharp from "sharp";
+import { textPath } from "../text-shapes";
 import type { ImageModel } from "../models";
 
 // Frame makers: one still per shot, built from a prompt plus reference images.
@@ -70,9 +71,6 @@ async function openai(model: ImageModel, prompt: string, refs: Ref[], aspect: As
   return Buffer.from(b64, "base64");
 }
 
-function escapeXml(s: string): string {
-  return s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
-}
 
 function wrap(text: string, perLine: number, maxLines: number): string[] {
   const lines: string[] = [];
@@ -91,16 +89,15 @@ function wrap(text: string, perLine: number, maxLines: number): string[] {
 /** A plain card with the shot written on it, for running the flow without an image key. */
 async function placeholder(prompt: string, label: string, aspect: Aspect): Promise<Buffer> {
   const { w: FRAME_W, h: FRAME_H } = SIZES[aspect];
-  const lines = wrap(prompt, 30, Math.max(3, Math.floor((FRAME_H - 900) / 76)));
-  const text = lines
-    .map((l, i) => `<text x="90" y="${Math.min(760, FRAME_H * 0.33 + 120) + i * 76}" font-family="Arial, sans-serif" font-size="52" fill="#16212C">${escapeXml(l)}</text>`)
-    .join("");
+  const top = Math.min(640, FRAME_H * 0.33);
+  const lines = wrap(prompt, 28, Math.max(3, Math.floor((FRAME_H - 900) / 76)));
+  const text = lines.map((l, i) => textPath(l, 90, top + 120 + i * 76, 52, { fill: "#16212C" })).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${FRAME_W}" height="${FRAME_H}">
     <rect width="100%" height="100%" fill="#DDE3E8"/>
     <rect x="50" y="50" width="${FRAME_W - 100}" height="${FRAME_H - 100}" fill="none" stroke="#16212C" stroke-width="4" stroke-dasharray="18 14"/>
-    <text x="90" y="${Math.min(640, FRAME_H * 0.33)}" font-family="Arial, sans-serif" font-size="150" font-weight="700" fill="#16212C">${escapeXml(label)}</text>
+    ${textPath(label, 90, top, 130, { fill: "#16212C" })}
     ${text}
-    <text x="90" y="${FRAME_H - 110}" font-family="Arial, sans-serif" font-size="40" fill="#5A6772">Placeholder. Connect an image model for a real frame.</text>
+    ${textPath("Placeholder frame. Connect an image model.", 90, FRAME_H - 110, 30, { fill: "#5A6772" })}
   </svg>`;
   return sharp(Buffer.from(svg)).png().toBuffer();
 }
