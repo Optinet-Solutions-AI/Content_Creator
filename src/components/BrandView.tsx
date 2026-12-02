@@ -153,7 +153,7 @@ export default function BrandView() {
           Website
         </label>
         <div className="flex gap-2">
-          <input id="b-website" className="field" placeholder="flowresidence.com" value={form.website} onChange={(e) => set({ website: e.target.value })} />
+          <input id="b-website" className="field" value={form.website} onChange={(e) => set({ website: e.target.value })} />
           <button className="btn btn-go shrink-0" disabled={!form.website.trim() || Boolean(busy)} onClick={readSite}>
             {busy === "Reading" ? "Reading the website" : "Read my website, about $0.01"}
           </button>
@@ -239,15 +239,15 @@ export default function BrandView() {
       <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
         <h2 className="text-base font-bold">About the business</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {ABOUT.map(([k, label, ph, wide]) => (
+          {ABOUT.map(([k, label, , wide]) => (
             <div key={k} className={wide ? "sm:col-span-2" : ""}>
               <label className="label" htmlFor={`b-${k}`}>
                 {label}
               </label>
               {wide ? (
-                <textarea id={`b-${k}`} rows={2} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+                <textarea id={`b-${k}`} rows={2} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
               ) : (
-                <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+                <input id={`b-${k}`} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
               )}
             </div>
           ))}
@@ -264,12 +264,12 @@ export default function BrandView() {
           </summary>
           <p className="mt-1 text-xs text-graphite">Add them any time. Ones linked from your website are filled in for you; check they are yours.</p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {SOCIAL.map(([k, label, ph]) => (
+            {SOCIAL.map(([k, label]) => (
               <div key={k}>
                 <label className="label" htmlFor={`b-${k}`}>
                   {label}
                 </label>
-                <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+                <input id={`b-${k}`} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
               </div>
             ))}
           </div>
