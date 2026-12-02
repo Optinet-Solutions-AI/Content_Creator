@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { ComingSoon } from "./ComingSoon";
+import ConnectedAccounts from "./ConnectedAccounts";
 import type { Brand } from "@/lib/types";
 
 type BrandWithLogo = Brand & { logo: string | null };
@@ -129,24 +129,21 @@ export default function BrandView() {
       </section>
 
       <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-        <h2 className="text-base font-bold">Social accounts</h2>
-        <p className="mt-0.5 text-xs text-graphite">Found on your website when it links to them. Check they are yours. Connecting an account lets the tool post for you and read its views and likes.</p>
-        <div className="mt-3 grid gap-3">
+        <h2 className="text-base font-bold">Social profiles</h2>
+        <p className="mt-0.5 text-xs text-graphite">Found on your website when it links to them. Check they are yours. To post to them, connect them below.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {SOCIAL.map(([k, label, ph]) => (
             <div key={k}>
               <label className="label" htmlFor={`b-${k}`}>
                 {label}
               </label>
-              <div className="flex gap-2">
-                <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-                <button type="button" disabled className="btn btn-plain shrink-0 gap-1.5 px-2.5" title="Posting for you is coming soon">
-                  Connect <ComingSoon />
-                </button>
-              </div>
+              <input id={`b-${k}`} className="field" placeholder={ph} value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
             </div>
           ))}
         </div>
       </section>
+
+      <ConnectedAccounts />
 
       <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
         <h2 className="text-base font-bold">About the business</h2>

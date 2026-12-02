@@ -175,6 +175,8 @@ export interface Connections {
   gemini: boolean;
   openai: boolean;
   macMini: boolean;
+  /** Facebook and Instagram connecting is set up (Meta app id and secret on the server). */
+  meta: boolean;
   /** "supabase" when the database is connected, "local" when running on local files. */
   storage: "supabase" | "local";
   /** The signed-in user. Files are stored under a folder with this name. */
@@ -193,3 +195,20 @@ export interface Insights {
   byPlatform: { platform: string; posts: number }[];
   byCampaign: { name: string; color: string; posts: number; posted: number }[];
 }
+
+/** A connected Facebook Page or Instagram account. The token never leaves the server. */
+export interface SocialAccount {
+  id: string;
+  owner: string;
+  platform: Platform;
+  external_id: string;
+  name: string;
+  username: string;
+  picture: string;
+  page_id: string | null;
+  token_enc: string;
+  status: "connected" | "expired";
+  connected_at: string;
+}
+
+export type SocialAccountView = Omit<SocialAccount, "token_enc" | "owner">;

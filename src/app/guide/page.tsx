@@ -658,8 +658,9 @@ const LIMITS: ReactNode[] = [
     {b("No views or likes yet.")} Insights shows spend and post counts. Views, likes and reach need posting to be connected first.
   </>,
   <>
-    {b("Automatic posting is coming soon.")} The &ldquo;Post automatically&rdquo; option and the {b("Connect")} buttons on the Brand screen are shown greyed out with
-    a Coming soon label. Until then, scheduled posts are published by hand and marked as posted.
+    {b("Automatic posting is coming soon.")} Facebook and Instagram accounts can be connected, but nothing is posted to them yet. The &ldquo;Post
+    automatically&rdquo; option is greyed out with a Coming soon label. Until then, scheduled posts are published by hand and marked as posted. TikTok and
+    LinkedIn cannot be connected yet.
   </>,
   <>
     {b("Accounts.")} There is no sign-up or forgotten-password screen. Chris creates accounts.
@@ -747,6 +748,15 @@ export default function Guide() {
                 ],
                 ["Image posts", <>Make one image post from a description and one by copying an ad image.</>, "image-post"],
                 [
+                  "Connected accounts",
+                  <>
+                    On {b("Brand")}, click {b("Connect Facebook and Instagram")}, sign in to Facebook and tick one or more Pages. You come back to Brand with a green
+                    &ldquo;Connected N accounts&rdquo;, each Page listed under Facebook Pages and its linked Instagram under Instagram. Click {b("Connect more")} to add
+                    Pages from another Facebook login, and {b("Disconnect")} to remove one. Cancelling on Facebook shows a red message and connects nothing.
+                  </>,
+                  null,
+                ],
+                [
                   "Finished videos and images",
                   <>
                     On {b("Videos")}, the {b("All")}, {b("Finished")} and {b("In progress")} tabs show the right counts. A finished video plays from the list with Download and
@@ -767,7 +777,7 @@ export default function Guide() {
                 [
                   "Coming soon options",
                   <>
-                    &ldquo;Post automatically&rdquo; in the post editor and campaign planner, and the {b("Connect")} buttons on Brand, are greyed out with a Coming soon label and
+                    &ldquo;Post automatically&rdquo; in the post editor and campaign planner is greyed out with a Coming soon label and
                     cannot be clicked.
                   </>,
                   null,

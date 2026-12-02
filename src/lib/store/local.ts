@@ -23,7 +23,7 @@ function db(): Db {
       : ({} as Db);
   }
   // Files saved, or a server started, before a table existed simply lack it.
-  for (const t of ["projects", "scenes", "jobs", "campaigns", "posts", "brands", "activity"] as Table[]) g.__localDb[t] ??= [];
+  for (const t of ["projects", "scenes", "jobs", "campaigns", "posts", "brands", "activity", "social_accounts"] as Table[]) g.__localDb[t] ??= [];
   return g.__localDb;
 }
 
