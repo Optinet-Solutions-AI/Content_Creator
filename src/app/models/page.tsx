@@ -17,6 +17,59 @@ function State({ on, text }: { on: boolean; text?: string }) {
   return <span className={`text-sm font-semibold ${on ? "text-ok" : "text-graphite"}`}>{text ?? (on ? "Connected" : "No key yet")}</span>;
 }
 
+type KlingBalance = {
+  connected: boolean;
+  balance?: { amount: number; currency: string; asOf: number } | null;
+  packs?: { name: string; remaining: number; total: number; expires: number }[];
+};
+
+function money(amount: number, currency: string) {
+  return currency === "USD" ? `${amount.toFixed(2)}` : `${amount.toFixed(2)} ${currency}`;
+}
+
+/** What is left on the Kling account, read from Kling itself. */
+function KlingLeft() {
+  const [data, setData] = useState<KlingBalance | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<KlingBalance>("/api/balance/kling").then(setData, (e) => setError((e as Error).message));
+  }, []);
+  if (data && !data.connected) return null;
+  const when = (ms: number) => new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="mt-4 rounded-md border border-line bg-sheet px-4 py-3 text-sm">
+      <p className="font-semibold">Kling balance</p>
+      {error ? (
+        <p className="mt-1 text-redo">{error}</p>
+      ) : !data ? (
+        <p className="mt-1 text-graphite">Asking Kling</p>
+      ) : (
+        <>
+          {data.balance ? (
+            <p className="mt-1">
+              <span className="text-xl font-bold">{money(data.balance.amount, data.balance.currency)}</span>
+              <span className="ml-2 text-xs text-graphite">left after the last clip, {when(data.balance.asOf)}</span>
+            </p>
+          ) : (
+            !data.packs?.length && (
+              <p className="mt-1 text-graphite">
+                No Kling charges in the last 90 days, so Kling has not reported a balance yet. It shows here after the first clip. Until then, check it in the
+                kling.ai developer console.
+              </p>
+            )
+          )}
+          {data.packs?.map((p) => (
+            <p key={p.name} className="mt-1">
+              <span className="font-semibold">{p.name}:</span> {p.remaining} of {p.total} left
+              <span className="ml-2 text-xs text-graphite">until {new Date(p.expires).toLocaleDateString()}, can lag up to 12 hours</span>
+            </p>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Models() {
   const [conn, setConn] = useState<Connections | null>(null);
   useEffect(() => {
@@ -31,6 +84,8 @@ export default function Models() {
         Each maker is paid directly, with its own key. Keys live in the server&apos;s <code>.env.local</code> file, never in the browser. Prices are list prices for
         vertical 9:16 video, read on 30 November 2026.
       </p>
+
+      <KlingLeft />
 
       <h2 className="mt-8 text-base font-bold">Video</h2>
       <div className="mt-2 overflow-x-auto rounded-md border border-line bg-sheet">
