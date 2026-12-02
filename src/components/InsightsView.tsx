@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { ComingSoon } from "./ComingSoon";
 import { money } from "@/lib/models";
 import { PLATFORM_NAME, type Activity, type Insights, type Platform } from "@/lib/types";
 
@@ -215,7 +216,7 @@ export default function InsightsView() {
             </section>
           </div>
           <p className="rounded-md bg-table px-3 py-2 text-sm text-graphite">
-            Views, likes and reach appear here once posting to Instagram, Facebook, TikTok and LinkedIn is connected.
+            <span className="mr-2"><ComingSoon /></span>Views, likes and reach for each post, once your Instagram, Facebook, TikTok and LinkedIn accounts are connected.
           </p>
         </div>
       )}

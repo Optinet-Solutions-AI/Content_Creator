@@ -611,8 +611,8 @@ const LIMITS: ReactNode[] = [
     {b("No views or likes yet.")} Insights shows spend and post counts. Views, likes and reach need posting to be connected first.
   </>,
   <>
-    {b("No automatic posting.")} Scheduled posts are not sent to Instagram, Facebook, TikTok or LinkedIn yet. Someone posts them by hand and clicks Mark as
-    posted.
+    {b("Automatic posting is coming soon.")} The &ldquo;Post automatically&rdquo; option and the {b("Connect")} buttons on the Brand screen are shown greyed out with
+    a Coming soon label. Until then, scheduled posts are published by hand and marked as posted.
   </>,
   <>
     {b("Accounts.")} There is no sign-up or forgotten-password screen. Chris creates accounts.

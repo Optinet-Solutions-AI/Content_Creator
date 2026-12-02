@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { AutoPostOption } from "@/components/ComingSoon";
 import type { VideoOption } from "@/components/PostEditor";
 import { api } from "@/lib/api";
 import { CAMPAIGN_COLORS, addDays, dayLabel, planDays, ymd } from "@/lib/dates";
@@ -228,6 +229,7 @@ function PlanDialog({ campaign, videos, onClose }: { campaign: CampaignRow; vide
             <legend className="label">Post to</legend>
             <PlatformPicker value={platforms} onChange={setPlatforms} />
           </fieldset>
+          <AutoPostOption />
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5" checked={captions} onChange={(e) => setCaptions(e.target.checked)} />
             <span>

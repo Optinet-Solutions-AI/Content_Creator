@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { AutoPostOption } from "./ComingSoon";
 import { at, hm, ymd } from "@/lib/dates";
 import { PLATFORM_NAME, PLATFORMS, type CampaignRow, type Platform, type Post } from "@/lib/types";
 
@@ -164,6 +165,8 @@ export default function PostEditor({
                 })}
               </div>
             </fieldset>
+
+            <AutoPostOption />
 
             <div className="grid grid-cols-2 gap-3">
               <div>

@@ -221,7 +221,7 @@ export default function CalendarView() {
         </span>
         <span>Posted: marked done, shown faded with a tick</span>
         <span>
-          Posting to the platforms is not connected yet, so scheduled posts are published by hand.{" "}
+          Automatic posting is coming soon; for now, scheduled posts are published by hand.{" "}
           <Link href="/campaigns" className="underline">
             Plan a campaign
           </Link>
