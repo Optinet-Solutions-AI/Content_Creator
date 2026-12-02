@@ -37,6 +37,8 @@ export default function Studio() {
   const [conn, setConn] = useState<Connections | null>(null);
   // ?step=frames opens a video on that step, so a link can point at the thing to approve.
   const step = useSearchParams().get("step") as Stage | null;
+  // ?auto=frames (from Create): once the storyboard is written, go straight on and make the frames.
+  const auto = useSearchParams().get("auto") === "frames";
   const [view, setView] = useState<Stage | null>(step && STAGES.includes(step) ? step : null);
   const [busy, setBusy] = useState("");
   const [pending, setPending] = useState<Set<string>>(new Set());
@@ -66,12 +68,33 @@ export default function Studio() {
       (s) => {
         setState(s);
         if (s.project.kind !== "image" && !s.scenes.length && !s.jobs.some((j) => j.kind === "analysis")) {
-          run("Reading the video", async () => setState(await api<ProjectState>(`/api/projects/${id}/analyze`, { method: "POST" })));
+          run("Planning the video", async () => {
+            let next = await api<ProjectState>(`/api/projects/${id}/analyze`, { method: "POST" });
+            setState(next);
+            if (!auto) return;
+            next = await api<ProjectState>(`/api/projects/${id}`, { method: "PATCH", json: { stage: "frames" } });
+            setState(next);
+            setView("frames");
+            await inBatches(next.scenes, 3, async (sc) => {
+              setPending((prev) => new Set(prev).add(sc.id));
+              try {
+                setState(await api<ProjectState>(`/api/scenes/${sc.id}/frame`, { json: {} }));
+              } catch (e) {
+                setError((e as Error).message);
+              } finally {
+                setPending((prev) => {
+                  const after = new Set(prev);
+                  after.delete(sc.id);
+                  return after;
+                });
+              }
+            });
+          });
         }
       },
       (e) => setError(e.message),
     );
-  }, [id, run]);
+  }, [id, run, auto]);
 
   // While anything is being made, look again every few seconds.
   const working = state?.scenes.some((s) => [s.frame_status, s.draft_status, s.final_status].includes("working")) ?? false;

@@ -70,6 +70,9 @@ export const POST = route(async ({ store, owner, req }) => {
   const asked = text("mode");
   // An image post is stored as an "idea" project with kind "image"; its brief is the idea.
   const isImage = asked === "image";
+  // "item" is one thing from the brand's catalog: its name, description and photos come with it.
+  const brandProfile = await getBrand(store, owner).catch(() => null);
+  const item = brandProfile?.catalog?.find((c) => c.id === text("item")) ?? null;
   const mode = asked === "idea" || isImage ? "idea" : "copy";
 
   /** Paths of files the browser already uploaded. Only this video's own folder is accepted. */
@@ -95,10 +98,10 @@ export const POST = route(async ({ store, owner, req }) => {
       throw new Error("Add the video you want to copy: upload a file or paste a link.");
     }
   } else if (isImage) {
-    if (!text("idea") && !uploaded("reference_path").length && !files("reference").length) {
+    if (!item && !text("idea") && !uploaded("reference_path").length && !files("reference").length) {
       throw new Error("Describe the image you want, or add an ad image to copy.");
     }
-  } else if (mode === "idea" && !text("idea")) {
+  } else if (mode === "idea" && !text("idea") && !item && !text("product_name")) {
     throw new Error("Describe the video you have in mind.");
   }
 
@@ -110,7 +113,7 @@ export const POST = route(async ({ store, owner, req }) => {
     await store.putFile(reference_path, Buffer.from(await reference.arrayBuffer()), reference.type || "image/jpeg");
   }
 
-  const product_paths: string[] = uploaded("product_path").slice(0, 3);
+  const product_paths: string[] = [...(item?.images ?? []), ...uploaded("product_path")].slice(0, 3);
   for (const f of files("products").slice(0, 3)) {
     const path = `${dir}/product-${crypto.randomUUID()}.${ext(f.name, "jpg")}`;
     await store.putFile(path, Buffer.from(await f.arrayBuffer()), f.type || "image/jpeg");
@@ -123,7 +126,7 @@ export const POST = route(async ({ store, owner, req }) => {
     await store.putFile(logo_path, Buffer.from(await logo.arrayBuffer()), logo.type || "image/png");
   }
   // No logo given: use the one on the Brand profile.
-  if (!logo_path) logo_path = (await getBrand(store, owner).catch(() => null))?.logo_path ?? null;
+  if (!logo_path) logo_path = brandProfile?.logo_path ?? null;
 
   const models = defaultModels(connections());
   const project = await store.insert<Project>("projects", {
@@ -133,15 +136,15 @@ export const POST = route(async ({ store, owner, req }) => {
     title:
       text("title") ||
       (isImage
-        ? text("product_name")
-          ? `${text("product_name")} image post`
+        ? text("product_name") || item?.name
+          ? `${text("product_name") || item?.name} image`
           : text("idea").split(/\s+/).slice(0, 6).join(" ").replace(/[,.;:]$/, "") || "Image post"
         : UNTITLED),
     mode,
     idea: text("idea"),
     source_path,
-    product_name: text("product_name"),
-    product_notes: text("product_notes"),
+    product_name: text("product_name") || item?.name || "",
+    product_notes: text("product_notes") || item?.description || "",
     product_paths,
     logo_path,
     changes: text("changes"),
@@ -167,7 +170,11 @@ export const POST = route(async ({ store, owner, req }) => {
         idx: i,
         duration: 0,
         original: "",
-        shot: text("idea") || "Recreate the attached ad with our product.",
+        shot:
+          text("idea") ||
+          (reference_path
+            ? "Recreate the attached ad with our product."
+            : `A scroll-stopping ad image for ${item?.name || text("product_name") || "our product"}, showing it at its best in a setting that suits it.`),
         motion: "",
         on_screen_text: text("image_text"),
         ref_path: reference_path,

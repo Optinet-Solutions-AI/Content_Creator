@@ -25,6 +25,10 @@ export function route<P = Record<string, never>>(fn: (ctx: Ctx<P>) => Promise<Re
     } catch (e) {
       let message = e instanceof Error ? e.message : String(e);
       const missing = message.match(/Could not find the table 'public\.(\w+)'/);
+      const column = message.match(/Could not find the '(\w+)' column of '(\w+)'/);
+      if (column) {
+        message = `The database is missing the "${column[1]}" column on "${column[2]}". Run the newest file in supabase/migrations in the Supabase SQL editor.`;
+      }
       if (missing) {
         message = `The database has no "${missing[1]}" table yet. Run the newest file in supabase/migrations in the Supabase SQL editor.`;
       }

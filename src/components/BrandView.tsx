@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { Brand } from "@/lib/types";
+import type { Brand, CatalogItem } from "@/lib/types";
 
 type BrandWithLogo = Brand & { logo: string | null };
-type Form = Omit<Brand, "id" | "owner" | "logo_path" | "updated_at">;
+type Form = Omit<Brand, "id" | "owner" | "logo_path" | "updated_at" | "catalog">;
 type TextKey = Exclude<keyof Form, "colors">;
 
 const EMPTY: Form = {
@@ -115,7 +115,7 @@ export default function BrandView() {
 
   const readSite = () =>
     run("Reading", async () => {
-      const { logo, logo_source, ...facts } = await api<Partial<Form> & { logo: string | null; logo_source: string | null }>("/api/brand/read", {
+      const { logo, logo_source, catalog, ...facts } = await api<Partial<Form> & { logo: string | null; logo_source: string | null; catalog: CatalogItem[] }>("/api/brand/read", {
         json: { url: form.website },
       });
       // Fill only what is empty, so anything typed by hand is kept.
@@ -131,13 +131,14 @@ export default function BrandView() {
       }
       setForm(next);
       await save(next);
+      const itemsNote = catalog.length ? ` Found ${catalog.length} things you sell, with ${catalog.reduce((n, c) => n + c.images.length, 0)} photos.` : "";
       const logoNote = logo
         ? logo_source === "wordmark"
           ? " No logo could be found on the site, so a simple text logo was made from its name; upload your real logo to replace it."
           : " The logo was cut out of your website's header, as it appears there."
         : "";
       setNote(
-        (filled ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.` : "The website added nothing new to the text fields.") + logoNote,
+        (filled ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.` : "The website added nothing new to the text fields.") + itemsNote + logoNote,
       );
     });
 
@@ -235,6 +236,39 @@ export default function BrandView() {
       </section>
 
 
+
+      {saved?.catalog && saved.catalog.length > 0 && (
+        <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
+          <h2 className="text-base font-bold">What you sell</h2>
+          <p className="mt-0.5 text-xs text-graphite">Found on your website, with its photos. Videos and images are made about these. Remove any that are wrong.</p>
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {saved.catalog.map((c) => (
+              <li key={c.id} className="group relative">
+                <div className="aspect-square overflow-hidden rounded-md bg-table">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {c.images[0] ? <img src={`/api/files/${c.images[0]}`} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center px-2 text-center text-xs text-graphite">No photo</div>}
+                </div>
+                <p className="mt-1 truncate text-sm font-medium" title={c.description}>
+                  {c.name}
+                </p>
+                <p className="text-xs text-graphite">{c.images.length} {c.images.length === 1 ? "photo" : "photos"}</p>
+                <button
+                  className="absolute top-1 right-1 rounded bg-ink/70 px-1.5 text-sm text-white opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  aria-label={`Remove ${c.name}`}
+                  onClick={() =>
+                    run("Saving", async () => {
+                      const { brand } = await api<{ brand: BrandWithLogo }>("/api/brand", { method: "PUT", json: { catalog: saved.catalog!.filter((x) => x.id !== c.id) } });
+                      setSaved(brand);
+                    })
+                  }
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
         <h2 className="text-base font-bold">About the business</h2>

@@ -127,8 +127,19 @@ export interface Post {
   created_at: string;
 }
 
+/** One thing the business sells, with photos taken from its website. Videos and images are made about these. */
+export interface CatalogItem {
+  id: string;
+  name: string;
+  description: string;
+  /** Stored file paths of its photos. */
+  images: string[];
+}
+
 /** The business the content is for. One per user. */
 export interface Brand {
+  /** Missing on rows saved before the catalog existed. */
+  catalog?: CatalogItem[];
   id: string;
   owner: string;
   name: string;

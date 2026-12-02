@@ -68,10 +68,45 @@ function colorsOf(html: string): string[] {
   return [...new Set([theme, ...top].filter((c): c is string => Boolean(c)))].slice(0, 8);
 }
 
+export interface PageImage {
+  url: string;
+  alt: string;
+  /** Words that follow the image on the page, to tell what it shows. */
+  context: string;
+}
+
+/** The content photos on a page (not icons or logos), with the words around each. */
+export function pageImages(html: string, base: URL): PageImage[] {
+  const out: PageImage[] = [];
+  const seen = new Set<string>();
+  for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0];
+    const get = (name: string) => tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`, "i"))?.[1] ?? "";
+    let src = get("src") || get("data-src");
+    if (!src || src.startsWith("data:")) continue;
+    src = src.replace(/&amp;/g, "&");
+    let url: URL;
+    try {
+      url = new URL(src, base);
+      // Next.js image URLs wrap the real file; take it at full size.
+      if (url.pathname === "/_next/image" && url.searchParams.get("url")) url = new URL(url.searchParams.get("url")!, base);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(url.protocol) || /\.(svg|gif|ico)(\?|$)/i.test(url.pathname) || /logo|icon|favicon|sprite|avatar|badge|flag/i.test(url.pathname + get("class"))) continue;
+    if (seen.has(url.href)) continue;
+    seen.add(url.href);
+    const after = html.slice(m.index! + tag.length, m.index! + tag.length + 1500);
+    out.push({ url: url.href, alt: get("alt").slice(0, 160), context: textOf(after).slice(0, 160) });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["name", "what_they_sell", "products", "audience", "tone", "market", "industry", "colors"],
+  required: ["name", "what_they_sell", "products", "audience", "tone", "market", "industry", "colors", "catalog"],
   properties: {
     name: { type: "string" },
     what_they_sell: { type: "string" },
@@ -81,11 +116,24 @@ const SCHEMA = {
     market: { type: "string" },
     industry: { type: "string" },
     colors: { type: "array", items: { type: "string" } },
+    catalog: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "description", "images"],
+        properties: { name: { type: "string" }, description: { type: "string" }, images: { type: "array", items: { type: "number" } } },
+      },
+    },
   },
 };
 
 /** What reading a website returns: the brand facts, plus a logo when one was found or made. */
-export type WebsiteRead = BrandFacts & { logo: FoundLogo | null };
+export type WebsiteRead = BrandFacts & {
+  logo: FoundLogo | null;
+  /** What the business sells, each with the addresses of the photos that show it. */
+  catalog: { name: string; description: string; imageUrls: string[] }[];
+};
 
 /** Read a business website and describe the brand. Links found on the page fill the social accounts. */
 export async function readWebsite(raw: string): Promise<WebsiteRead> {
@@ -115,6 +163,7 @@ export async function readWebsite(raw: string): Promise<WebsiteRead> {
     ? { png: shot.logo.png, source: shot.logo.kind === "text" ? "text" : "image" }
     : await findLogo(html, url).catch(() => null);
   const fromLogo = logo ? await logoColors(logo.png).catch(() => []) : [];
+  const images = pageImages(html, url);
   const title = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() ?? "";
   const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] ?? "";
   const text = textOf(html).slice(0, 14000);
@@ -141,7 +190,10 @@ export async function readWebsite(raw: string): Promise<WebsiteRead> {
             "Fill each field in one plain sentence or a short list, in English. `name`: the business name. `what_they_sell`: products or services in one line. " +
             "`products`: the main products or services, comma separated, with prices if shown. `audience`: who buys. `tone`: how the brand sounds, three or four words. " +
             "`market`: country or region served. `industry`: one or two words. `colors`: up to four brand colours as #rrggbb, taken from the colours listed above or seen in the screenshot, the most important first; prefer the theme's primary, secondary and accent and the logo's colours, and include the background only when it is a distinct brand colour rather than plain white. " +
-            "Write an empty string for anything the page does not show; never guess.",
+            "`catalog`: the separate things this business sells that a social post could be about (products, rooms, services, packages), up to 8, the most important first; " +
+            "for each, `name`, a one-line `description` of how it looks and what it is, and `images`: the numbers of the photos below that show it (up to 3, only photos that clearly show it; an empty list when none does). " +
+            "Write an empty string for anything the page does not show; never guess.\n\n" +
+            `Photos on the page:\n${images.map((im, i) => `${i}. alt: "${im.alt}" | text after it: "${im.context}"`).join("\n") || "none"}`,
             },
             ...(shot ? [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${shot.screenshot.toString("base64")}`, detail: "low" } }] : []),
           ],
@@ -164,6 +216,14 @@ export async function readWebsite(raw: string): Promise<WebsiteRead> {
   return {
     ...facts,
     logo: finalLogo,
+    catalog: ((facts as unknown as { catalog?: { name: string; description: string; images: number[] }[] }).catalog ?? [])
+      .filter((c) => c.name?.trim())
+      .slice(0, 8)
+      .map((c) => ({
+        name: c.name.trim().slice(0, 80),
+        description: (c.description ?? "").trim().slice(0, 300),
+        imageUrls: [...new Set((c.images ?? []).map((i) => images[i]?.url).filter((u) => Boolean(u)))].slice(0, 3),
+      })),
     colors,
     instagram: social.instagram ?? "",
     facebook: social.facebook ?? "",

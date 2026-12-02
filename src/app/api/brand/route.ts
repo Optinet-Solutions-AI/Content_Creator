@@ -16,6 +16,15 @@ export const PUT = route(async ({ store, owner, req }) => {
   const patch: Partial<Brand> = { updated_at: new Date().toISOString() };
   for (const k of TEXT_FIELDS) if (typeof body[k] === "string") patch[k] = body[k].trim().slice(0, 2000);
   if (Array.isArray(body.colors)) patch.colors = body.colors.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 8);
+  // The catalog can be trimmed or renamed here; its photos must already be in this user's brand folder.
+  if (Array.isArray(body.catalog)) {
+    patch.catalog = body.catalog.slice(0, 12).map((c) => ({
+      id: String(c.id),
+      name: String(c.name ?? "").slice(0, 80),
+      description: String(c.description ?? "").slice(0, 300),
+      images: (Array.isArray(c.images) ? c.images : []).map(String).filter((p) => p.startsWith(`${owner}/brand/`) && !p.includes("..")).slice(0, 3),
+    }));
+  }
   const current = await getBrand(store, owner);
   const saved = current
     ? await store.update<Brand>("brands", current.id, patch)
