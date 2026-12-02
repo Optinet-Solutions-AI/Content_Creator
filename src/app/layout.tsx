@@ -1,39 +1,25 @@
 import type { Metadata } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
-import Link from "next/link";
+import { Inter } from "next/font/google";
+import { Suspense } from "react";
+import Sidebar from "@/components/Sidebar";
 import "./globals.css";
 
-const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Content creator",
-  description: "Approve every frame before you pay for a video.",
+  description: "Approve every frame before you pay for a video, then plan where it goes.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${schibsted.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        <header className="flex items-center gap-6 border-b border-line bg-sheet px-5 py-3">
-          <Link href="/" className="text-base font-bold tracking-tight">
-            Content creator
-          </Link>
-          <nav className="flex gap-5 text-sm font-medium text-graphite">
-            <Link href="/" className="hover:text-ink">
-              Videos
-            </Link>
-            <Link href="/models" className="hover:text-ink">
-              Models
-            </Link>
-            <Link href="/guide" className="hover:text-ink">
-              Guide
-            </Link>
-          </nav>
-          <Link href="/new" className="btn btn-go ml-auto">
-            New video
-          </Link>
-        </header>
-        <main className="flex flex-1 flex-col">{children}</main>
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col md:flex-row">
+        {/* The menu reads the current address, which on some routes is only known per visit. */}
+        <Suspense fallback={<div className="hidden w-56 shrink-0 border-r border-line bg-sheet md:block" />}>
+          <Sidebar />
+        </Suspense>
+        <main className="flex min-w-0 flex-1 flex-col">{children}</main>
       </body>
     </html>
   );

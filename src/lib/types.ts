@@ -82,6 +82,49 @@ export interface ProjectState {
   jobs: Job[];
 }
 
+export const PLATFORMS = ["instagram", "facebook", "tiktok", "linkedin"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+export const PLATFORM_NAME: Record<Platform, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" };
+export const PLATFORM_SHORT: Record<Platform, string> = { instagram: "IG", facebook: "FB", tiktok: "TT", linkedin: "IN" };
+
+/** A named stretch of posting with a goal, shown as one colour on the calendar. */
+export interface Campaign {
+  id: string;
+  owner: string;
+  name: string;
+  goal: string;
+  /** YYYY-MM-DD, inclusive. */
+  starts_on: string;
+  ends_on: string;
+  color: string;
+  platforms: Platform[];
+  created_at: string;
+}
+
+/**
+ * One post on the calendar. Posting to the platforms is not connected yet:
+ * "scheduled" means planned and approved, and someone marks it "posted" by hand.
+ */
+export interface Post {
+  id: string;
+  owner: string;
+  campaign_id: string | null;
+  project_id: string | null;
+  caption: string;
+  platforms: Platform[];
+  scheduled_at: string;
+  status: "draft" | "scheduled" | "posted";
+  created_at: string;
+}
+
+export interface PostRow extends Post {
+  project: { id: string; title: string; cover: string | null; video: string | null } | null;
+}
+
+export interface CampaignRow extends Campaign {
+  posts: number;
+}
+
 export interface Connections {
   /** Which provider keys are set on the server. */
   kling: boolean;

@@ -23,7 +23,11 @@ export function route<P = Record<string, never>>(fn: (ctx: Ctx<P>) => Promise<Re
       const out = await fn({ ...auth, req, params: await ctx.params });
       return out instanceof Response ? out : Response.json(out);
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
+      let message = e instanceof Error ? e.message : String(e);
+      const missing = message.match(/Could not find the table 'public\.(\w+)'/);
+      if (missing) {
+        message = `The database has no "${missing[1]}" table yet. Run the newest file in supabase/migrations in the Supabase SQL editor.`;
+      }
       console.error(new URL(req.url).pathname, message);
       return Response.json({ error: message }, { status: 400 });
     }

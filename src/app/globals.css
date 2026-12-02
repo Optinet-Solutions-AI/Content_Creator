@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 /*
-  The look: a light table with a strip of film on it.
-  The page is the pale table; the storyboard sits on one dark band (the film);
-  yellow marks the one action that moves the work forward.
+  The look follows Prodo: a white side menu, a pale grey page, white panels,
+  and one blue for the action that moves the work forward. The storyboard
+  keeps its dark strip of film so the pictures read clearly.
 */
 @theme {
-  --color-table: #e9edf0;
+  --color-table: #f5f6f8;
   --color-sheet: #ffffff;
   --color-ink: #16212c;
   --color-graphite: #56636e;
-  --color-line: #cdd5dc;
+  --color-line: #e2e6eb;
+  --color-brand: #3b5bdb;
   --color-film: #f5b700;
   --color-ok: #0b8a6a;
   --color-redo: #c4264e;
   --color-haze: #a9b7c2;
-  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -42,16 +43,16 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-go {
-    @apply bg-film text-ink hover:bg-[#ffc71f];
+    @apply bg-brand text-white hover:bg-[#3048c2];
   }
   .btn-plain {
-    @apply border border-ink/25 bg-sheet text-ink hover:border-ink/60;
+    @apply border border-[#d5dbe2] bg-sheet text-ink hover:border-ink/50;
   }
   .btn-film {
     @apply border border-white/25 text-white hover:border-white/70;
   }
   .field {
-    @apply w-full rounded-md border border-line bg-sheet px-2.5 py-1.5 text-sm text-ink placeholder:text-graphite/70;
+    @apply w-full rounded-md border border-[#d5dbe2] bg-sheet px-2.5 py-1.5 text-sm text-ink placeholder:text-graphite/70;
   }
   .label {
     @apply mb-1 block text-xs font-medium text-graphite;

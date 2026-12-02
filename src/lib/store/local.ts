@@ -20,7 +20,9 @@ function db(): Db {
     fs.mkdirSync(FILES, { recursive: true });
     g.__localDb = fs.existsSync(DB_FILE)
       ? (JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as Db)
-      : { projects: [], scenes: [], jobs: [] };
+      : ({} as Db);
+    // Files saved before a table existed simply lack it.
+    for (const t of ["projects", "scenes", "jobs", "campaigns", "posts"] as Table[]) g.__localDb[t] ??= [];
   }
   return g.__localDb;
 }

@@ -193,7 +193,7 @@ export default function Studio() {
                 aria-current={current === s ? "step" : undefined}
                 className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold disabled:text-graphite/50 ${current === s ? "bg-ink text-white" : "hover:bg-table"}`}
               >
-                <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${current === s ? "bg-film text-ink" : i <= reached ? "bg-ink/10" : "bg-ink/5"}`}>
+                <span className={`grid h-5 w-5 place-items-center rounded-full text-xs ${current === s ? "bg-brand text-white" : i <= reached ? "bg-ink/10" : "bg-ink/5"}`}>
                   {i + 1}
                 </span>
                 {STEP_NAME[s]}
@@ -434,6 +434,9 @@ export default function Studio() {
                   <video src={file(p.final_path)} controls playsInline className="aspect-[9/16] w-full rounded bg-ink" />
                   <a className="btn btn-go w-full" href={`${file(p.final_path)}?download`}>
                     Download the video
+                  </a>
+                  <a className="btn btn-plain w-full" href={`/calendar?video=${p.id}`}>
+                    Schedule a post
                   </a>
                 </>
               ) : (

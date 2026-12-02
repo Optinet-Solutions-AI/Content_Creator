@@ -61,7 +61,7 @@ const TESTS: Test[] = [
     cost: "About $0.03",
     steps: [
       {
-        action: <>Click the yellow {b("New video")} button in the top bar.</>,
+        action: <>Click the blue {b("New video")} button at the top of the side menu.</>,
         expect: [<>The {b("New video")} screen, with {b("Copy a video")} already selected (dark outline).</>],
       },
       {
@@ -161,7 +161,7 @@ const TESTS: Test[] = [
           <>
             {b("GPT Image 2")} and {b("Placeholder cards")} can be chosen. The Nano Banana options say &ldquo;needs a key&rdquo; and cannot be chosen.
           </>,
-          <>The yellow button shows the number of frames and the total price, and the price changes when you switch model.</>,
+          <>The blue button shows the number of frames and the total price, and the price changes when you switch model.</>,
         ],
       },
     ],
@@ -177,7 +177,7 @@ const TESTS: Test[] = [
     ),
     steps: [
       {
-        action: <>On the Shot list step, pick the frame model, then click the yellow {b("Make N frames")} button.</>,
+        action: <>On the Shot list step, pick the frame model, then click the blue {b("Make N frames")} button.</>,
         expect: [
           <>
             The screen moves to step {b("2 Frames")}. Each tile says &ldquo;Making the frame&rdquo; and pulses, then shows its picture. GPT Image 2 takes
@@ -228,7 +228,7 @@ const TESTS: Test[] = [
         action: <>Look at the right panel before all frames are approved.</>,
         expect: [
           <>
-            The yellow {b("Make the draft")} button is greyed out, with the line &ldquo;Approve all N frames to unlock the draft.&rdquo;
+            The blue {b("Make the draft")} button is greyed out, with the line &ldquo;Approve all N frames to unlock the draft.&rdquo;
           </>,
         ],
       },
@@ -271,7 +271,7 @@ const TESTS: Test[] = [
             {b("Kling 3.0")} and {b("Moving stills")} can be chosen. Seedance and Magi 2 say &ldquo;needs a key&rdquo;. Mac mini says &ldquo;not connected
             yet&rdquo;.
           </>,
-          <>The price on the yellow button changes with the model. Moving stills shows &ldquo;free&rdquo;.</>,
+          <>The price on the blue button changes with the model. Moving stills shows &ldquo;free&rdquo;.</>,
         ],
       },
       {
@@ -369,7 +369,7 @@ const TESTS: Test[] = [
         expect: [<>An MP4 file downloads and plays on your computer, upright (taller than wide).</>],
       },
       {
-        action: <>Click {b("Videos")} in the top bar.</>,
+        action: <>Click {b("Videos")} in the side menu.</>,
         expect: [
           <>
             This video is marked {b("Finished")}, with its first frame as the cover and the amount spent.
@@ -391,16 +391,16 @@ const TESTS: Test[] = [
         ),
         expect: [
           <>
-            The video upload is replaced by a box called {b("The idea")}, and the yellow button reads &ldquo;Write the storyboard, about $0.03&rdquo;.
+            The video upload is replaced by a box called {b("The idea")}, and the blue button reads &ldquo;Write the storyboard, about $0.03&rdquo;.
           </>,
         ],
       },
       {
-        action: <>Leave the idea empty and click the yellow button.</>,
+        action: <>Leave the idea empty and click the blue button.</>,
         expect: [<>A red message asking you to describe the video. Nothing is created.</>],
       },
       {
-        action: <>Type one or two sentences describing a video, add a product photo, and click the yellow button.</>,
+        action: <>Type one or two sentences describing a video, add a product photo, and click the blue button.</>,
         expect: [
           <>A shot list of 4 to 7 shots, 15 to 25 seconds in total, that opens with a hook and ends on the product.</>,
           <>The tiles on the strip say &ldquo;No picture yet&rdquo;, because there is no original video to take stills from.</>,
@@ -413,12 +413,87 @@ const TESTS: Test[] = [
     ],
   },
   {
+    id: "calendar",
+    title: "Campaigns and the calendar",
+    cost: "Less than $0.01 a caption",
+    intro: (
+      <>
+        You need at least one finished video (Test 6). Posting to Instagram, Facebook, TikTok and LinkedIn is not connected yet, so nothing is
+        published from here.
+      </>
+    ),
+    steps: [
+      {
+        action: <>Click {b("Campaigns")} in the side menu. In {b("New campaign")} on the right, click {b("Create campaign")} with the name empty.</>,
+        expect: [<>A red message asking for a name. Nothing is created.</>],
+      },
+      {
+        action: <>Fill in a name and a goal, set an end date before the start date, and click {b("Create campaign")}.</>,
+        expect: [<>A red message saying the end date is before the start date.</>],
+      },
+      {
+        action: <>Fix the dates, pick platforms and a colour, and click {b("Create campaign")}.</>,
+        expect: [<>The campaign appears on the left with its dates, &ldquo;0 posts&rdquo; and its platforms.</>],
+      },
+      {
+        action: <>Click {b("Fill with posts")} on the campaign. Pick your finished videos, 3 posts a week, a time, and keep &ldquo;Write a caption for each video with AI&rdquo; ticked.</>,
+        expect: [
+          <>A line under the form says how many draft posts will be added and between which dates. The number changes when you change posts a week.</>,
+        ],
+      },
+      {
+        action: <>Click {b("Add N draft posts")}.</>,
+        expect: [
+          <>The button shows each caption being written, then the {b("Calendar")} opens on that month, showing only this campaign.</>,
+          <>Posts sit on 3 days a week, each with the video&apos;s cover, the time and platform letters (IG, FB, TT, IN), with a dashed outline because they are drafts.</>,
+        ],
+      },
+      {
+        action: <>Click one post.</>,
+        expect: [<>The {b("Edit post")} window opens with the video, campaign, platforms, date, time and the AI caption filled in.</>],
+        check: [<>Does the caption suit the video and the campaign goal? Is it free of wrong product details?</>],
+      },
+      {
+        action: <>Type a note such as &ldquo;mention free delivery&rdquo; and click {b("Rewrite with AI")}.</>,
+        expect: [<>A new caption that follows the note.</>],
+      },
+      {
+        action: <>Change the time, then click {b("Schedule")}.</>,
+        expect: [<>The window closes and the post moves to the new time with a solid outline: it is scheduled.</>],
+      },
+      {
+        action: <>Open a post, untick every platform, and click {b("Schedule")}.</>,
+        expect: [<>A red message asking you to pick at least one platform.</>],
+      },
+      {
+        action: <>Open a scheduled post and click {b("Mark as posted")}.</>,
+        expect: [<>The post shows faded with a tick. The count at the top moves from scheduled to posted.</>],
+      },
+      {
+        action: <>Hover over an empty day and click the {b("+")} that appears.</>,
+        expect: [<>A {b("New post")} window for that day at 10:00.</>],
+      },
+      {
+        action: <>Use {b("‹")}, {b("›")} and {b("Today")} beside the month name, and switch the filter between {b("All posts")} and the campaign.</>,
+        expect: [<>The month changes, and the filter hides posts from other campaigns.</>],
+      },
+      {
+        action: <>Open a finished video, go to step {b("4 Final")}, and click {b("Schedule a post")}.</>,
+        expect: [<>The calendar opens with a new post for that video, tomorrow at 10:00.</>],
+      },
+      {
+        action: <>On the Campaigns screen, delete the campaign.</>,
+        expect: [<>The campaign is gone, but its posts stay on the calendar, now grey because they belong to no campaign.</>],
+      },
+    ],
+  },
+  {
     id: "videos-and-models",
     title: "Videos list, deleting, and Models",
     cost: "Free",
     steps: [
       {
-        action: <>Click {b("Videos")} in the top bar.</>,
+        action: <>Click {b("Videos")} in the side menu.</>,
         expect: [
           <>Every video you started, newest first. Each shows a cover, its name, the step it is on, the number of shots, its length and what it has cost.</>,
         ],
@@ -440,7 +515,7 @@ const TESTS: Test[] = [
         expect: [<>You return to the Videos screen and the video is gone. It cannot be brought back.</>],
       },
       {
-        action: <>Click {b("Models")} in the top bar.</>,
+        action: <>Click {b("Models")} in the side menu.</>,
         expect: [
           <>
             Under Video: {b("Kling 3.0")} reads &ldquo;Connected&rdquo;; Seedance 2.0, Seedance 2.0 Mini and Magi 2 read &ldquo;No key yet&rdquo;; Mac mini
@@ -479,6 +554,10 @@ const LIMITS: ReactNode[] = [
   </>,
   <>
     {b("Large files.")} A video over 50 MB fails to upload.
+  </>,
+  <>
+    {b("No automatic posting.")} Scheduled posts are not sent to Instagram, Facebook, TikTok or LinkedIn yet. Someone posts them by hand and clicks Mark as
+    posted.
   </>,
   <>
     {b("Accounts.")} There is no sign-up or forgotten-password screen. Chris creates accounts.
@@ -628,8 +707,9 @@ export default function Guide() {
         <section id="where" className="space-y-4">
           <h2 className={h2}>Where everything is</h2>
           <p className="text-sm text-graphite">
-            The bar at the top is on every screen. {b("Content creator")} and {b("Videos")} both open the list of videos, {b("Guide")} opens this page,{" "}
-            {b("Models")} opens the price list, and the yellow {b("New video")} button on the right starts a video.
+            The side menu on the left is on every screen (a bar across the top on a phone). The blue {b("New video")} button starts a video. Under it,{" "}
+            {b("Calendar")} and {b("Campaigns")} plan where finished videos are posted, {b("Videos")} lists every video, {b("Models")} shows prices, and{" "}
+            {b("Guide")} opens this page.
           </p>
           <div className="overflow-x-auto rounded-md border border-line bg-sheet">
             <table className="w-full text-sm">
@@ -656,7 +736,7 @@ export default function Guide() {
                       Videos
                     </Link>
                   </td>
-                  <td className={td}>Click {b("Videos")} in the top bar</td>
+                  <td className={td}>Click {b("Videos")} in the side menu</td>
                   <td className={td}>Every video you have started, with its step and what it has cost</td>
                 </tr>
                 <tr>
@@ -665,8 +745,26 @@ export default function Guide() {
                       New video
                     </Link>
                   </td>
-                  <td className={td}>Click the yellow {b("New video")} button</td>
+                  <td className={td}>Click the blue {b("New video")} button</td>
                   <td className={td}>Give the video to copy, or an idea, and your product photos</td>
+                </tr>
+                <tr>
+                  <td className={td}>
+                    <Link href="/calendar" className="font-semibold underline">
+                      Calendar
+                    </Link>
+                  </td>
+                  <td className={td}>Click {b("Calendar")} in the side menu</td>
+                  <td className={td}>Every post by month, coloured by campaign</td>
+                </tr>
+                <tr>
+                  <td className={td}>
+                    <Link href="/campaigns" className="font-semibold underline">
+                      Campaigns
+                    </Link>
+                  </td>
+                  <td className={td}>Click {b("Campaigns")} in the side menu</td>
+                  <td className={td}>Create a campaign and fill its dates with posts</td>
                 </tr>
                 <tr>
                   <td className={`${td} font-semibold`}>A video</td>
@@ -679,7 +777,7 @@ export default function Guide() {
                       Models
                     </Link>
                   </td>
-                  <td className={td}>Click {b("Models")} in the top bar</td>
+                  <td className={td}>Click {b("Models")} in the side menu</td>
                   <td className={td}>Prices, and which services are connected</td>
                 </tr>
               </tbody>
@@ -698,7 +796,7 @@ export default function Guide() {
               {b("Under the strip")} are the controls for each shot, lined up below its picture.
             </li>
             <li>
-              {b("The panel on the right")} explains the current step, holds the yellow button that moves to the next step, and shows &ldquo;Spent on this
+              {b("The panel on the right")} explains the current step, holds the blue button that moves to the next step, and shows &ldquo;Spent on this
               video&rdquo;.
             </li>
           </ul>
