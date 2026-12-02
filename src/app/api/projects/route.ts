@@ -50,6 +50,7 @@ export const GET = route(async ({ store, owner }) => {
         seconds: scenes.reduce((n, s) => n + s.duration, 0),
         spent: jobs.reduce((n, j) => n + j.cost, 0),
         cover: fileUrl(cover),
+        video: fileUrl(p.final_path),
       };
     }),
   );
