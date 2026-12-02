@@ -57,42 +57,54 @@ const TESTS: Test[] = [
   },
   {
     id: "new-video",
-    title: "Start a new video by copying one",
-    cost: "About $0.03",
+    title: "Read the website, then make a video",
+    cost: "About $0.01 to read the site, about $0.28 for the storyboard and frames",
     steps: [
       {
-        action: <>Click the blue {b("Create")} button at the top of the side menu.</>,
-        expect: [<>The {b("Create")} screen, with {b("Copy a video")} already selected (dark outline).</>],
-      },
-      {
-        action: <>Without choosing any file, click {b("Break the video into shots, about $0.03")}.</>,
-        expect: [<>A red message asking you to add the video. Nothing is created and nothing is charged.</>],
-      },
-      { action: <>Under &ldquo;The video to copy&rdquo;, click {b("Choose File")} and pick your test MP4.</> },
-      { action: <>Under &ldquo;Photos of your product, up to 3&rdquo;, pick 1 to 3 photos.</> },
-      {
-        action: (
-          <>
-            Leave &ldquo;Anything to change from the original?&rdquo; empty, and leave {b("Set the details yourself")} closed. The tool fills those in.
-          </>
-        ),
-      },
-      {
-        action: <>Click {b("Break the video into shots, about $0.03")}.</>,
+        action: <>Click {b("Brand")} in the side menu. Type the business website and click {b("Read my website")}.</>,
         expect: [
-          <>The button changes to &ldquo;Uploading&rdquo;, then a new screen opens showing &ldquo;Reading the video. This takes up to a minute.&rdquo;</>,
-          <>Within about a minute the dark strip fills with one picture per shot, and the video has a name the tool chose.</>,
+          <>
+            Within about a minute, a green line says what was found, for example &ldquo;Found 8 things you sell, with 8 photos&rdquo;. The logo from the
+            site&apos;s header and the brand colours fill in under {b("Colours and logo")}.
+          </>,
+          <>A {b("What you sell")} section shows each product or service with a photo from the website.</>,
         ],
+        check: [
+          <>Is every item really something the business sells, with a photo of that item? Remove a wrong one with the {b("×")} on its photo.</>,
+          <>Is the logo the one in the website&apos;s header?</>,
+        ],
+      },
+      {
+        action: <>Click {b("Save brand")}, then {b("Start creating")}.</>,
+        expect: [
+          <>
+            The {b("Create")} screen, &ldquo;for&rdquo; your business. Under {b("What is it about?")}, the items from Brand appear as photo tiles, the first
+            one outlined in blue, plus a {b("Something else")} tile.
+          </>,
+          <>There are only two big buttons: {b("Make a video")} and {b("Make an image")}, each with its price underneath. Nothing else to fill in.</>,
+        ],
+      },
+      {
+        action: <>Pick one item. Leave {b("Anything specific?")} empty and click {b("Make a video")}.</>,
+        expect: [
+          <>A new screen says &ldquo;Planning the video&rdquo;. Within about a minute a storyboard of 4 to 7 shots appears, with a name the tool chose.</>,
+          <>It then moves on to step {b("2 Frames")} by itself and starts making every frame. No clip is made, and nothing more is charged, until you approve.</>,
+        ],
+        check: [<>Is the storyboard about the item you picked, and does it fit the business?</>],
       },
     ],
     also: [
       <>
-        {b("A page link.")} Paste a Facebook, Instagram or TikTok page link into the link box and submit. Expect a red message and no video created. Page
-        links are a known limit, not a bug.
+        {b("Something specific.")} Type an offer or a mood in {b("Anything specific?")}, such as &ldquo;20% off this week&rdquo;, before making the video.
+        Expect the storyboard to use it.
       </>,
       <>
-        {b("Your own details.")} Open {b("Set the details yourself")}, type a product name and a name for the video, add a logo, and submit. Expect your own
-        words to be kept exactly on the next screen.
+        {b("Something else.")} Click {b("Something else")}, type what it is and add a photo. Leaving the name and {b("Anything specific?")} both empty gives
+        a red message and creates nothing.
+      </>,
+      <>
+        {b("Copying an ad.")} Open {b("More options")}, add an ad video under {b("Copy an ad video")}, then click {b("Make a video")}. Expect a shot list
+        that follows the ad&apos;s cuts, with your item in place of theirs.
       </>,
     ],
   },
@@ -100,7 +112,12 @@ const TESTS: Test[] = [
     id: "shot-list",
     title: "Shot list (step 1)",
     cost: "Free, except starting over",
-    intro: <>Nothing here costs money except {b("Start the shot list over")}, which is about $0.03.</>,
+    intro: (
+      <>
+        {b("Make a video")} goes straight on to Frames, so click {b("1 Shot list")} in the step row to come back here. Nothing here costs money except{" "}
+        {b("Start the shot list over")}, which is about $0.03. The checks marked &ldquo;original&rdquo; apply only when copying an ad video.
+      </>
+    ),
     steps: [
       {
         action: <>Look at the dark strip.</>,
@@ -172,12 +189,13 @@ const TESTS: Test[] = [
     cost: "Free, or about $0.04 a frame",
     intro: (
       <>
-        Run this once with {b("Placeholder cards")} (free) to check the buttons, then once with {b("GPT Image 2")} to check the pictures.
+        {b("Make a video")} already makes the frames with the default model. To try another model, go back to {b("1 Shot list")}, pick it under{" "}
+        {b("Frames made by")} and click the blue button. {b("Placeholder cards")} are free for checking the buttons.
       </>
     ),
     steps: [
       {
-        action: <>On the Shot list step, pick the frame model, then click the blue {b("Make N frames")} button.</>,
+        action: <>Watch the Frames step after {b("Make a video")}, or click the blue {b("Make N frames")} button on the Shot list step.</>,
         expect: [
           <>
             The screen moves to step {b("2 Frames")}. Each tile says &ldquo;Making the frame&rdquo; and pulses, then shows its picture. GPT Image 2 takes
@@ -379,61 +397,24 @@ const TESTS: Test[] = [
     ],
   },
   {
-    id: "idea",
-    title: "Start from an idea instead",
-    cost: "About $0.03",
+    id: "image-post",
+    title: "Make an image",
+    cost: "About $0.08 for two versions",
     steps: [
+      {
+        action: <>Click {b("Create")}, pick an item, and click {b("Make an image")}.</>,
+        expect: [<>The image screen opens and two versions start straight away, &ldquo;Making the image&rdquo;, then appear side by side as 4:5 feed posts.</>],
+        check: [<>Is the item true to its website photo in each version?</>],
+      },
       {
         action: (
           <>
-            Click {b("Create")}, then click {b("Video from an idea")}.
+            Back on {b("Create")}, type &ldquo;20% off this week&rdquo; in {b("Anything specific?")}, open {b("More options")}, set {b("Image shape")} to
+            Story, 9:16, and click {b("Make an image")}.
           </>
         ),
-        expect: [
-          <>
-            The video upload is replaced by a box called {b("The idea")}, and the blue button reads &ldquo;Write the storyboard, about $0.03&rdquo;.
-          </>,
-        ],
-      },
-      {
-        action: <>Leave the idea empty and click the blue button.</>,
-        expect: [<>A red message asking you to describe the video. Nothing is created.</>],
-      },
-      {
-        action: <>Type one or two sentences describing a video, add a product photo, and click the blue button.</>,
-        expect: [
-          <>A shot list of 4 to 7 shots, 15 to 25 seconds in total, that opens with a hook and ends on the product.</>,
-          <>The tiles on the strip say &ldquo;No picture yet&rdquo;, because there is no original video to take stills from.</>,
-        ],
-      },
-      {
-        action: <>Carry on through Frames, Draft and Final as in the tests above.</>,
-        expect: [<>Everything works the same, except frames have no Original thumbnail in the corner.</>],
-      },
-    ],
-  },
-  {
-    id: "image-post",
-    title: "Make an image post",
-    cost: "About $0.04 an image",
-    steps: [
-      {
-        action: <>Click {b("Create")}, then {b("Image post")}.</>,
-        expect: [
-          <>Fields for {b("What the image shows")}, an ad image to copy, text on the image, {b("Shape")} and {b("Versions to compare")}. The button shows the number of images and the price.</>,
-        ],
-      },
-      {
-        action: <>Leave the description and the ad image empty and click the blue button.</>,
-        expect: [<>A red message asking you to describe the image or add an ad image to copy. Nothing is charged.</>],
-      },
-      {
-        action: <>Describe the image, add a product photo, type a short text such as &ldquo;20% off this week&rdquo;, pick 4:5 and 2 versions, and click the blue button.</>,
-        expect: [<>The image screen opens and both versions start straight away, &ldquo;Making the image&rdquo;, then appear side by side in the shape you picked.</>],
-        check: [
-          <>Is the product true to the photo in each version?</>,
-          <>Is the text spelled exactly as typed? Image models sometimes misspell words.</>,
-        ],
+        expect: [<>Two tall 9:16 versions.</>],
+        check: [<>Is any text on the image spelled exactly as typed? Image models sometimes misspell words.</>],
       },
       {
         action: <>Under one version, type a change such as &ldquo;Make the text bigger&rdquo; and click {b("Change it")}.</>,
@@ -452,10 +433,6 @@ const TESTS: Test[] = [
       {
         action: <>Click {b("Videos")} in the side menu, then the {b("Finished")} tab.</>,
         expect: [<>The image post is listed with its picked image. Clicking it opens the image with Download and Schedule a post.</>],
-      },
-      {
-        action: <>Repeat with an ad image to copy instead of a description.</>,
-        check: [<>Does each version copy the ad&apos;s layout and style, without its brand, logo or text?</>],
       },
     ],
   },
@@ -537,22 +514,19 @@ const TESTS: Test[] = [
   {
     id: "week-brand-insights",
     title: "This week, Brand and Insights",
-    cost: "About $0.01 to read a website, under $0.01 a quality check",
+    cost: "Under $0.01 a quality check",
     steps: [
       {
-        action: <>Click {b("Brand")} in the side menu. Type the business website and click {b("Read my website, about $0.01")}.</>,
-        expect: [
-          <>A green line saying how many fields were filled. Business name, what you sell, audience, tone, market, industry and colours fill in, plus any social accounts the site links to.</>,
-          <>Anything you had already typed is kept, not replaced.</>,
-        ],
+        action: <>On {b("Brand")}, look at {b("About the business")} after reading the website (Test 2).</>,
+        expect: [<>Business name, what you sell, audience, tone, market and industry are filled in. Anything you had already typed is kept, not replaced.</>],
         check: [<>Is each field true to the business? Correct anything wrong and click {b("Save brand")}.</>],
       },
       {
-        action: <>Upload a logo under {b("Look")}.</>,
-        expect: [<>The logo shows in the box. It is used in the post preview.</>],
+        action: <>Upload a different logo under {b("Colours and logo")} and save.</>,
+        expect: [<>The new logo shows in the box, and reading the website again does not replace it.</>],
       },
       {
-        action: <>Click {b("This week")}. You need posts dated this week (Test 9).</>,
+        action: <>Click {b("This week")}. You need posts dated this week (Test 8).</>,
         expect: [
           <>Posts grouped by day. Each shows {b("Needs approval")}, {b("Approved")}, {b("Posted")} or {b("Skipped")}, the time, platforms, campaign and caption.</>,
           <>A post with no platform picked is left out of {b("Approve N posts")}, with a line saying so.</>,
@@ -625,6 +599,9 @@ const TESTS: Test[] = [
             &ldquo;Ready&rdquo;.
           </>,
           <>Under Storage: &ldquo;Connected to Supabase&rdquo;.</>,
+          <>
+            At the top, {b("Kling balance")}: the amount left after the last Kling clip. Before any Kling clip it says Kling has not reported a balance yet.
+          </>,
         ],
         check: [<>Do the prices on this page match the prices shown on the buttons inside a video?</>],
       },
@@ -719,8 +696,8 @@ export default function Guide() {
         <header>
           <h1 className="text-3xl font-bold tracking-tight">Guide for testers</h1>
           <p className="mt-2 text-graphite">
-            Content creator turns an ad you like into your own video in four steps: shot list, frames, draft, final. This guide walks through every screen in
-            order. Each step says what to click, then what you should see.
+            Content creator reads your website, then makes videos and images of what you sell. A video goes through four steps: shot list, frames, draft,
+            final. This guide walks through every screen in order. Each step says what to click, then what you should see.
           </p>
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             <span className="flex items-center gap-2">
@@ -741,19 +718,18 @@ export default function Guide() {
             {(
               [
                 [
-                  "Side menu",
-                  <>The menu on the left shows {b("Create")}, then This week, Calendar, Campaigns, Videos, Brand, Insights, Models and Guide. The page you are on is highlighted in blue. On a phone it becomes a bar across the top.</>,
-                  null,
-                ],
-                ["Image posts", <>Make one image post from a description and one by copying an ad image.</>, "image-post"],
-                [
-                  "Brand colours and logo",
+                  "Create from the website",
                   <>
-                    On {b("Brand")}, type a website and click {b("Read my website")}. Under {b("Colours and logo")}, the brand colours and the logo fill in. If the site
-                    has no logo image, a simple text logo is made from its name. Change a colour, upload another logo, and save. Then on {b("Create")}, the box
-                    &ldquo;Made for&rdquo; your business shows that logo and those colours, and the finished video has the logo in its corner.
+                    {b("Read my website")} on Brand now finds what the business sells, with photos from the site. {b("Create")} is one screen: pick an item, then{" "}
+                    {b("Make a video")} or {b("Make an image")}. A video goes straight from storyboard to frames for you to approve.
                   </>,
-                  null,
+                  "new-video",
+                ],
+                ["Images", <>Make an image of an item, then one as a 9:16 story with an offer.</>, "image-post"],
+                [
+                  "Kling balance",
+                  <>On {b("Models")}, the box at the top shows what is left on the Kling account after the last Kling clip.</>,
+                  "videos-and-models",
                 ],
                 [
                   "Finished videos and images",
@@ -808,8 +784,8 @@ export default function Guide() {
                     ["Address", <>https://content-creator-five-gray.vercel.app</>],
                     ["Sign-in", <>Ask Chris for the email and password of the test account.</>],
                     ["Browser", <>Chrome on a laptop or desktop.</>],
-                    ["A test video", <>A short vertical ad saved as an MP4 file, 10 to 30 seconds, under 50 MB.</>],
-                    ["Product photos", <>1 to 3 clear photos of one product, JPG or PNG.</>],
+                    ["A website", <>The business website, for example https://flow-jungle-website.vercel.app</>],
+                    ["An ad video", <>Optional, only for copying an ad: a short vertical MP4, 10 to 30 seconds, under 50 MB.</>],
                     ["A logo", <>Optional. A PNG with a transparent background works best.</>],
                   ] as [string, ReactNode][]
                 ).map(([name, detail], i) => (
@@ -914,7 +890,7 @@ export default function Guide() {
                     </Link>
                   </td>
                   <td className={td}>Click the blue {b("Create")} button</td>
-                  <td className={td}>Give the video to copy, or an idea, and your product photos</td>
+                  <td className={td}>Pick what the post is about, then make a video or an image</td>
                 </tr>
                 <tr>
                   <td className={td}>
