@@ -62,7 +62,10 @@ function kling(key: string): VideoAdapter {
             // Docs say "URL or Base64"; the older API required base64 without a data: prefix.
             { type: "first_frame", url: frame.toString("base64") },
           ],
-          settings: { resolution, duration: billedSeconds(model, seconds), audio: "off", multi_shot: false },
+          // Kling 4.0 takes only resolution and duration; 3.x also takes the audio and multi-shot switches.
+          settings: model.apiModel.startsWith("kling-4")
+            ? { resolution, duration: billedSeconds(model, seconds) }
+            : { resolution, duration: billedSeconds(model, seconds), audio: "off", multi_shot: false },
         },
       });
       if (json.code !== 0) throw new Error(`Kling refused the clip: ${json.message}`);

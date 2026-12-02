@@ -20,7 +20,7 @@ export function connections(): Connections {
 export function defaultModels(c: Connections = connections()) {
   return {
     frame_model: c.gemini ? "nano-banana" : c.openai ? "gpt-image" : "placeholder",
-    draft_model: c.byteplus ? "seedance-2-mini" : c.kling ? "kling-3" : "animatic",
-    final_model: c.kling ? "kling-3" : c.byteplus ? "seedance-2" : c.sand ? "magi-2" : "animatic",
+    draft_model: c.byteplus ? "seedance-2-mini" : c.kling ? "kling-4-flash" : "animatic",
+    final_model: c.kling ? "kling-4" : c.byteplus ? "seedance-2" : c.sand ? "magi-2" : "animatic",
   };
 }

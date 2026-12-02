@@ -24,6 +24,28 @@ export interface VideoModel {
 
 export const VIDEO_MODELS: VideoModel[] = [
   {
+    id: "kling-4-flash",
+    name: "Kling 4.0 Flash",
+    maker: "Kuaishou",
+    via: "kling",
+    apiModel: "kling-4.0-flash",
+    rates: { "720p": 0.094 },
+    minSeconds: 3,
+    maxSeconds: 20,
+    note: "Fast, 720p only. Good for drafts. Uses Kling 4.0 packs (0.6 units a second).",
+  },
+  {
+    id: "kling-4",
+    name: "Kling 4.0",
+    maker: "Kuaishou",
+    via: "kling",
+    apiModel: "kling-4.0",
+    rates: { "720p": 0.157, "1080p": 0.235 },
+    minSeconds: 3,
+    maxSeconds: 30,
+    note: "Kling's newest. Uses Kling 4.0 packs (1 unit a second at 720p, 1.5 at 1080p).",
+  },
+  {
     id: "kling-3",
     name: "Kling 3.0",
     maker: "Kuaishou",
@@ -32,7 +54,7 @@ export const VIDEO_MODELS: VideoModel[] = [
     rates: { "720p": 0.084, "1080p": 0.112 },
     minSeconds: 3,
     maxSeconds: 15,
-    note: "Strong on people and fabric. Cheapest at 1080p.",
+    note: "Strong on people and fabric. Not covered by Kling 4.0 packs.",
   },
   {
     id: "seedance-2",
