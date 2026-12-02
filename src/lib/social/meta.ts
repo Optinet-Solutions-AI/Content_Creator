@@ -32,8 +32,11 @@ export function authUrl(state: string, redirect: string): string {
     redirect_uri: redirect,
     state,
     response_type: "code",
-    scope: SCOPES.join(","),
   });
+  // Facebook Login for Business apps sign in with a configuration (made under Configurations in the app),
+  // which already lists the permissions. Plain Facebook Login apps send the permissions instead.
+  if (process.env.META_CONFIG_ID) q.set("config_id", process.env.META_CONFIG_ID);
+  else q.set("scope", SCOPES.join(","));
   return `https://www.facebook.com/${VERSION()}/dialog/oauth?${q}`;
 }
 

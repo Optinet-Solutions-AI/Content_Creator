@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Suspense } from "react";
+import ConnectedAccounts from "./ConnectedAccounts";
 import { api } from "@/lib/api";
 import type { Brand, CatalogItem } from "@/lib/types";
 
@@ -308,6 +310,12 @@ export default function BrandView() {
             ))}
           </div>
         </details>
+      )}
+
+      {saved && (
+        <Suspense>
+          <ConnectedAccounts />
+        </Suspense>
       )}
 
       <div className="sticky bottom-0 mt-5 flex items-center gap-3 border-t border-line bg-table/95 py-3 backdrop-blur">
