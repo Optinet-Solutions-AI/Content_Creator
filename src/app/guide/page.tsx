@@ -718,6 +718,31 @@ export default function Guide() {
             {(
               [
                 [
+                  "Plan this week for me",
+                  <>
+                    On {b("This week")}, click {b("Plan this week for me")}. Choose how many images and videos, which products, a theme and where to post, then click{" "}
+                    {b("Plan the week")}. Each post is made from a product with a different angle, gets a caption, and lands on the week as{" "}
+                    {b("Needs approval")}. Videos stop at the frames. Check the price line before you click: it is real money.
+                  </>,
+                  null,
+                ],
+                [
+                  "Review one by one",
+                  <>
+                    A new image post opens a full-size review by itself: {b("Keep")} (→) or {b("Discard")} (←), or swipe. Keeping exactly one makes it the image.
+                    On a video, {b("Review N frames one by one")} approves (→) or redoes (←) each frame; type a change first to redo with it.
+                  </>,
+                  null,
+                ],
+                [
+                  "Library panel",
+                  <>
+                    In {b("Library")}, click anything to open a panel on the right: the preview, {b("Download")}, {b("Open in editor")}, the brief, and{" "}
+                    {b("Share")}, which picks platforms, a date and time, writes a caption with AI, and schedules it.
+                  </>,
+                  null,
+                ],
+                [
                   "Home and Library",
                   <>
                     {b("Home")} is now where you make things, with angle buttons such as {b("Offer")}, {b("Customer story")} and {b("Mood")}, and your recent work

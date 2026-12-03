@@ -7,6 +7,7 @@ import { addDays, hm, mondayOf, ymd } from "@/lib/dates";
 import { PLATFORM_SHORT, type Brand, type CampaignRow, type Post, type PostRow } from "@/lib/types";
 import PostEditor, { draftFrom, type Draft, type VideoOption } from "./PostEditor";
 import PostReview, { QualityChip } from "./PostReview";
+import WeekPlanner from "./WeekPlanner";
 
 const STATUS: Record<Post["status"], { label: string; cls: string }> = {
   draft: { label: "Needs approval", cls: "bg-film/25 text-ink" },
@@ -33,6 +34,7 @@ export default function WeekView() {
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [editing, setEditing] = useState<Draft | null>(null);
   const [busy, setBusy] = useState("");
+  const [planning, setPlanning] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -84,6 +86,7 @@ export default function WeekView() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-6">
+      {planning && <WeekPlanner weekStart={start} onClose={() => setPlanning(false)} onDone={load} />}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{weekLabel(start)}</h1>
@@ -106,9 +109,9 @@ export default function WeekView() {
           </button>
         </div>
         <div className="ml-auto flex gap-2">
-          <Link href="/campaigns" className="btn btn-plain">
-            Plan posts
-          </Link>
+          <button className="btn btn-plain" onClick={() => setPlanning(true)}>
+            Plan this week for me
+          </button>
           <button className="btn btn-go" disabled={!ready.length || Boolean(busy)} onClick={approveAll}>
             {busy || `Approve ${ready.length} ${ready.length === 1 ? "post" : "posts"}`}
           </button>
