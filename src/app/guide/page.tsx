@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import QaChecklist from "@/components/QaChecklist";
 
 export const metadata: Metadata = {
   title: "Guide for testers | Content creator",
@@ -647,6 +648,7 @@ const LIMITS: ReactNode[] = [
 ];
 
 const SECTIONS = [
+  { id: "qa", title: "QA checklist" },
   { id: "new", title: "What's new: test these first" },
   { id: "before", title: "Before you start" },
   { id: "where", title: "Where everything is" },
@@ -710,6 +712,8 @@ export default function Guide() {
             </span>
           </p>
         </header>
+
+        <QaChecklist />
 
         <section id="new" className="space-y-3 rounded-lg border border-brand/30 bg-brand/5 p-5">
           <h2 className={h2}>What&apos;s new: test these first</h2>
