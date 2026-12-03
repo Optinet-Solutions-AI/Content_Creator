@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
 
 const GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -42,6 +44,12 @@ function isActive(path: string, href: string): boolean {
 /** The left menu on wide screens, a top bar on narrow ones. Hidden on the sign-in page. */
 export default function Sidebar() {
   const path = usePathname();
+  const [spend, setSpend] = useState<{ month: number; today: number } | null>(null);
+  // Refresh on every page change, so it moves as things are made.
+  useEffect(() => {
+    if (path === "/login") return;
+    api<{ month: number; today: number }>("/api/spend").then(setSpend, () => {});
+  }, [path]);
   if (path === "/login") return null;
   const all = GROUPS.flatMap((g) => g.links);
 
@@ -75,6 +83,13 @@ export default function Sidebar() {
             </div>
           ))}
         </nav>
+        {spend && (
+          <Link href="/insights" className="mt-auto block rounded-md border border-line px-3 py-2.5 hover:bg-table" title="See spend on Insights">
+            <span className="block text-xs text-graphite">Spent this month</span>
+            <span className="block text-lg font-bold">${spend.month.toFixed(2)}</span>
+            <span className="block text-xs text-graphite">${spend.today.toFixed(2)} today</span>
+          </Link>
+        )}
       </aside>
 
       <header className="flex items-center gap-4 overflow-x-auto border-b border-line bg-sheet px-4 py-3 md:hidden">
