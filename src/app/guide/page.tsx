@@ -718,6 +718,28 @@ export default function Guide() {
             {(
               [
                 [
+                  "Text on images",
+                  <>
+                    On a picked image, open {b("Add text, free")}, type a headline and a smaller line, choose where and the style, and click{" "}
+                    {b("Put it on the image")}. A new version appears with the text spelled exactly as typed; the original stays.
+                  </>,
+                  null,
+                ],
+                [
+                  "Brand voice and completeness",
+                  <>
+                    Brand shows how complete it is, and has two new sections: {b("How you speak")} (words you like, words you never use) and{" "}
+                    {b("Where you compete")} (what makes you different, competitors). Reading the website fills the first of each. Run{" "}
+                    {b("0007_brand_voice.sql")} in Supabase first, or saving the brand fails.
+                  </>,
+                  null,
+                ],
+                [
+                  "Spend meter",
+                  <>At the bottom of the side menu: spent this month and today. It updates as you move between pages and links to Insights.</>,
+                  null,
+                ],
+                [
                   "Plan this week for me",
                   <>
                     On {b("This week")}, click {b("Plan this week for me")}. Choose how many images and videos, which products, a theme and where to post, then click{" "}

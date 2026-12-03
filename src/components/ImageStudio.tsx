@@ -171,6 +171,15 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
                 <a className="btn btn-plain w-full" href={`/calendar?video=${p.id}`}>
                   Schedule a post
                 </a>
+                <TextTool
+                  busy={Boolean(busy)}
+                  onAdd={(t) =>
+                    run("Adding text", async () => {
+                      const picked = scenes.find((s) => s.frame_path === p.final_path);
+                      setState(await api<ProjectState>(`/api/projects/${p.id}/text`, { json: { ...t, scene_id: picked?.id } }));
+                    })
+                  }
+                />
               </>
             ) : (
               <p className="text-sm text-graphite">Compare the versions, fix any with a note, then click Use this one. A version costs about {price}.</p>
@@ -304,5 +313,59 @@ function Version({
         )}
       </div>
     </li>
+  );
+}
+
+/** Put text on the picked image, drawn exactly as typed. Free, and it makes a new version, so nothing is lost. */
+function TextTool({ busy, onAdd }: { busy: boolean; onAdd: (t: { headline: string; sub: string; position: string; style: string }) => Promise<void> }) {
+  const [headline, setHeadline] = useState("");
+  const [sub, setSub] = useState("");
+  const [position, setPosition] = useState("bottom");
+  const [style, setStyle] = useState("light");
+  const choice = (value: string, current: string, set: (v: string) => void, label: string) => (
+    <button
+      key={value}
+      type="button"
+      aria-pressed={current === value}
+      onClick={() => set(value)}
+      className={`rounded-md border px-2 py-1 text-xs font-medium ${current === value ? "border-brand bg-brand/10 text-brand" : "border-line text-graphite hover:border-ink/40"}`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <details className="rounded-md border border-line p-3">
+      <summary className="cursor-pointer text-sm font-semibold">Add text, free</summary>
+      <div className="mt-3 space-y-2.5">
+        <div>
+          <label className="label" htmlFor="tt-headline">
+            Headline
+          </label>
+          <input id="tt-headline" className="field" value={headline} onChange={(e) => setHeadline(e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="tt-sub">
+            Smaller line <span className="font-normal text-graphite">optional</span>
+          </label>
+          <input id="tt-sub" className="field" value={sub} onChange={(e) => setSub(e.target.value)} />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-graphite">Where</span>
+          {choice("top", position, setPosition, "Top")}
+          {choice("center", position, setPosition, "Middle")}
+          {choice("bottom", position, setPosition, "Bottom")}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-graphite">Style</span>
+          {choice("light", style, setStyle, "White")}
+          {choice("dark", style, setStyle, "Black")}
+          {choice("brand", style, setStyle, "Brand colour")}
+        </div>
+        <button className="btn btn-go w-full" disabled={busy || (!headline.trim() && !sub.trim())} onClick={() => onAdd({ headline, sub, position, style })}>
+          {busy ? "Working" : "Put it on the image"}
+        </button>
+        <p className="text-xs text-graphite">Spelled exactly as typed. Saved as a new version, so the original stays.</p>
+      </div>
+    </details>
   );
 }
