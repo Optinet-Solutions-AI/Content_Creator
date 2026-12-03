@@ -341,7 +341,7 @@ export default function BrandView() {
             </button>
           )}
           {saved && !dirty && (
-            <Link href="/new" className="btn btn-go">
+            <Link href="/" className="btn btn-go">
               Start creating
             </Link>
           )}

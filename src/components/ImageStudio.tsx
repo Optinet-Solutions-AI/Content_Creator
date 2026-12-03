@@ -85,7 +85,7 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
             if (!window.confirm(`Delete "${p.title}" and every version made for it?`)) return;
             run("Deleting", async () => {
               await api(`/api/projects/${p.id}`, { method: "DELETE" });
-              router.push("/");
+              router.push("/library");
             });
           }}
         >

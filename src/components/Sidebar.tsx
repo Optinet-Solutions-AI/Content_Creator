@@ -5,18 +5,19 @@ import { usePathname } from "next/navigation";
 
 const GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
   {
+    title: "Make",
+    links: [
+      { href: "/", label: "Home" },
+      { href: "/library", label: "Library" },
+      { href: "/brand", label: "Brand" },
+    ],
+  },
+  {
     title: "Plan",
     links: [
       { href: "/week", label: "This week" },
       { href: "/calendar", label: "Calendar" },
       { href: "/campaigns", label: "Campaigns" },
-    ],
-  },
-  {
-    title: "Content",
-    links: [
-      { href: "/", label: "Videos" },
-      { href: "/brand", label: "Brand" },
     ],
   },
   {
@@ -33,7 +34,8 @@ const GROUPS: { title: string; links: { href: string; label: string }[] }[] = [
 ];
 
 function isActive(path: string, href: string): boolean {
-  if (href === "/") return path === "/" || path.startsWith("/v/");
+  if (href === "/") return path === "/";
+  if (href === "/library") return path === "/library" || path.startsWith("/v/");
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -49,9 +51,6 @@ export default function Sidebar() {
         <Link href="/" className="flex items-center gap-2 px-2 text-base font-bold tracking-tight">
           <span className="grid h-7 w-7 place-items-center rounded-md bg-ink text-sm text-white">C</span>
           Content creator
-        </Link>
-        <Link href="/new" className="btn btn-go mt-5">
-          Create
         </Link>
         <nav className="mt-6 space-y-5" aria-label="Main">
           {GROUPS.map((g) => (
@@ -87,9 +86,6 @@ export default function Sidebar() {
             {l.label}
           </Link>
         ))}
-        <Link href="/new" className="btn btn-go ml-auto shrink-0">
-          Create
-        </Link>
       </header>
     </>
   );
