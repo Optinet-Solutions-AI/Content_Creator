@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, inBatches } from "@/lib/api";
 import { IMAGE_MODELS, imageModel, money } from "@/lib/models";
 import type { Connections, ProjectState, Scene } from "@/lib/types";
+import SwipeReview from "./SwipeReview";
 
 const file = (path: string | null) => (path ? `/api/files/${path}` : undefined);
 const SHAPE: Record<string, { label: string; cls: string }> = {
@@ -20,7 +21,10 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [reviewing, setReviewing] = useState(false);
+  const kept = useRef<Set<string>>(new Set());
   const started = useRef(false);
+  const offered = useRef(false);
   const { project: p, scenes, jobs } = state;
   const model = imageModel(p.frame_model);
   const shape = SHAPE[p.aspect ?? "4:5"] ?? SHAPE["4:5"];
@@ -67,11 +71,47 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
     }
   }
 
+  const ready = scenes.filter((s) => s.frame_path && s.frame_status !== "working" && !pending.has(s.id));
+  const stillMaking = scenes.some((s) => pending.has(s.id) || s.frame_status === "working");
+
+  // Once the first versions are all made and none is picked yet, open the one-by-one review by itself.
+  useEffect(() => {
+    if (offered.current || stillMaking || p.final_path || ready.length < 2) return;
+    offered.current = true;
+    Promise.resolve().then(() => setReviewing(true));
+  }, [stillMaking, p.final_path, ready.length]);
+
+  const pick = (sceneId: string) => run("Picking", async () => setState(await api<ProjectState>(`/api/projects/${p.id}/choose`, { json: { scene_id: sceneId } })));
+
   const modelOk = (via: string) => (via === "gemini" ? conn.gemini : via === "openai" ? conn.openai : true);
   const price = model.rate ? money(model.rate) : "free";
 
   return (
     <div className="flex flex-1 flex-col">
+      {reviewing && (
+        <SwipeReview
+          items={ready.map((s) => ({ id: s.id, src: file(s.frame_path)!, title: `Version ${s.idx + 1}`, shape: shape.cls }))}
+          keepLabel="Keep"
+          dropLabel="Discard"
+          dropHint={`Discard removes it for good. Type a change first and it is redone with that change instead, about ${price}.`}
+          onKeep={(sid) => {
+            kept.current.add(sid);
+          }}
+          onDrop={(sid, note) => {
+            const sc = scenes.find((x) => x.id === sid);
+            if (note && sc) return make([sc], note);
+            return run("Removing", async () => setState(await api<ProjectState>(`/api/scenes/${sid}`, { method: "DELETE" })));
+          }}
+          onClose={() => {
+            setReviewing(false);
+            // Keeping exactly one means that is the image.
+            const only = [...kept.current];
+            if (only.length === 1 && !p.final_path) pick(only[0]);
+            kept.current = new Set();
+          }}
+          done={(k) => (k === 1 ? "Kept 1. Close to make it your image." : k ? `Kept ${k}. Close, then click Use this one on your favourite.` : "Nothing kept. Make another version from the panel.")}
+        />
+      )}
       <div className="flex flex-wrap items-end gap-x-8 gap-y-2 border-b border-line bg-sheet px-5 py-4">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold tracking-tight">{p.title}</h1>
@@ -110,7 +150,7 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
                 picked={Boolean(s.frame_path) && s.frame_path === p.final_path}
                 making={pending.has(s.id) || s.frame_status === "working"}
                 price={price}
-                onPick={() => run("Picking", async () => setState(await api<ProjectState>(`/api/projects/${p.id}/choose`, { json: { scene_id: s.id } })))}
+                onPick={() => pick(s.id)}
                 onRedo={(note) => make([s], note)}
                 onRemove={() => run("Removing", async () => setState(await api<ProjectState>(`/api/scenes/${s.id}`, { method: "DELETE" })))}
               />
@@ -136,6 +176,12 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
               <p className="text-sm text-graphite">Compare the versions, fix any with a note, then click Use this one. A version costs about {price}.</p>
             )}
           </div>
+
+          {ready.length > 0 && (
+            <button className="btn btn-plain w-full" onClick={() => setReviewing(true)}>
+              Review one by one
+            </button>
+          )}
 
           <div className="space-y-2.5">
             <h2 className="text-sm font-bold">The brief</h2>

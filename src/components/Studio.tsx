@@ -18,6 +18,7 @@ import {
 import { STAGES, type Connections, type JobKind, type ProjectState, type Scene, type Stage } from "@/lib/types";
 import ImageStudio from "./ImageStudio";
 import ReelPlayer from "./ReelPlayer";
+import SwipeReview from "./SwipeReview";
 
 const STEP_NAME: Record<Stage, string> = { breakdown: "Shot list", frames: "Frames", draft: "Draft", final: "Final" };
 const file = (path: string | null) => (path ? `/api/files/${path}` : undefined);
@@ -43,6 +44,7 @@ export default function Studio() {
   const [busy, setBusy] = useState("");
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
+  const [reviewing, setReviewing] = useState(false);
   const started = useRef(false);
 
   const load = useCallback(() => api<ProjectState>(`/api/projects/${id}`).then(setState), [id]);
@@ -89,6 +91,8 @@ export default function Studio() {
                 });
               }
             });
+            // Like a swipe app: go through the new frames one by one.
+            setReviewing(true);
           });
         }
       },
@@ -166,6 +170,7 @@ export default function Studio() {
   };
 
   const noFrame = scenes.filter((s) => !s.frame_path);
+  const toReview = scenes.filter((s) => s.frame_path && s.frame_status === "ready" && !pending.has(s.id));
   const allApproved = scenes.length > 0 && scenes.every((s) => s.frame_status === "approved");
   const allDrafts = scenes.length > 0 && scenes.every((s) => s.draft_path && s.draft_status !== "working");
   const allFinals = scenes.length > 0 && scenes.every((s) => s.final_path && s.final_status !== "working");
@@ -190,6 +195,21 @@ export default function Studio() {
 
   return (
     <div className="flex flex-1 flex-col">
+      {reviewing && toReview.length > 0 && (
+        <SwipeReview
+          items={toReview.map((s) => ({ id: s.id, src: file(s.frame_path)!, title: `Shot ${s.idx + 1} of ${scenes.length}`, caption: s.shot, shape: "aspect-[9/16]" }))}
+          keepLabel="Approve"
+          dropLabel="Redo"
+          dropHint={`Redo makes a new frame for about ${money(frameM.rate)}. Type what to change first, or leave it empty for a fresh try.`}
+          onKeep={(sid) => patchScene(sid, { approve: "frame" }).catch((e) => setError((e as Error).message))}
+          onDrop={(sid, note) => {
+            const sc = scenes.find((x) => x.id === sid);
+            return sc ? frames([sc], note) : undefined;
+          }}
+          onClose={() => setReviewing(false)}
+          done={(kept, dropped) => (dropped ? `Approved ${kept}. ${dropped} being redone: review them when they are ready.` : `All ${kept} approved. Make the draft next.`)}
+        />
+      )}
       <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-b border-line bg-sheet px-5 py-4">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold tracking-tight">{p.title}</h1>
@@ -379,6 +399,9 @@ export default function Studio() {
               title="Approve every frame"
               body="Each frame is the first picture of its clip. If the product is wrong here it will be wrong in the video, so fix it now while a redo costs cents."
             >
+              <button className="btn btn-go w-full" disabled={!toReview.length} onClick={() => setReviewing(true)}>
+                {toReview.length ? `Review ${toReview.length} frames one by one` : "Every frame is reviewed"}
+              </button>
               <button
                 className="btn btn-plain w-full"
                 disabled={Boolean(busy) || allApproved}
