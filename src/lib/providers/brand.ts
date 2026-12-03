@@ -15,7 +15,7 @@ export const READ_COST = 0.01;
 
 export type BrandFacts = Pick<
   Brand,
-  "name" | "what_they_sell" | "products" | "audience" | "tone" | "market" | "industry" | "colors" | "instagram" | "facebook" | "tiktok" | "linkedin"
+  "name" | "what_they_sell" | "products" | "audience" | "tone" | "market" | "industry" | "differentiator" | "words_use" | "colors" | "instagram" | "facebook" | "tiktok" | "linkedin"
 >;
 
 /** Refuse addresses on this machine or a private network. */
@@ -106,7 +106,7 @@ export function pageImages(html: string, base: URL): PageImage[] {
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["name", "what_they_sell", "products", "audience", "tone", "market", "industry", "colors", "catalog"],
+  required: ["name", "what_they_sell", "products", "audience", "tone", "market", "industry", "differentiator", "words_use", "colors", "catalog"],
   properties: {
     name: { type: "string" },
     what_they_sell: { type: "string" },
@@ -115,6 +115,8 @@ const SCHEMA = {
     tone: { type: "string" },
     market: { type: "string" },
     industry: { type: "string" },
+    differentiator: { type: "string" },
+    words_use: { type: "string" },
     colors: { type: "array", items: { type: "string" } },
     catalog: {
       type: "array",
@@ -189,7 +191,7 @@ export async function readWebsite(raw: string): Promise<WebsiteRead> {
             `Colours in its logo: ${fromLogo.join(", ") || "no logo image found"}\n\nPage text:\n${text}\n\n` +
             "Fill each field in one plain sentence or a short list, in English. `name`: the business name. `what_they_sell`: products or services in one line. " +
             "`products`: the main products or services, comma separated, with prices if shown. `audience`: who buys. `tone`: how the brand sounds, three or four words. " +
-            "`market`: country or region served. `industry`: one or two words. `colors`: up to four brand colours as #rrggbb, taken from the colours listed above or seen in the screenshot, the most important first; prefer the theme's primary, secondary and accent and the logo's colours, and include the background only when it is a distinct brand colour rather than plain white. " +
+            "`market`: country or region served. `industry`: one or two words. `differentiator`: in one sentence, what sets this business apart from others like it, as the site itself claims. `words_use`: up to eight short words or phrases the site repeats that capture its voice, comma separated, quoted exactly. `colors`: up to four brand colours as #rrggbb, taken from the colours listed above or seen in the screenshot, the most important first; prefer the theme's primary, secondary and accent and the logo's colours, and include the background only when it is a distinct brand colour rather than plain white. " +
             "`catalog`: the separate things this business sells that a social post could be about (products, rooms, services, packages), up to 8, the most important first; " +
             "for each, `name`, a one-line `description` of how it looks and what it is, and `images`: the numbers of the photos below that show it (up to 3, only photos that clearly show it; an empty list when none does). " +
             "Write an empty string for anything the page does not show; never guess.\n\n" +
@@ -241,6 +243,10 @@ export function brandBrief(b: Brand | null): string {
     b.audience && `Audience: ${b.audience}`,
     b.tone && `Tone of voice: ${b.tone}`,
     b.market && `Market: ${b.market}`,
+    b.differentiator && `What sets it apart: ${b.differentiator}`,
+    b.words_use && `Words and phrases it likes to use: ${b.words_use}`,
+    b.words_avoid && `Never say: ${b.words_avoid}`,
+    b.competitors && `Competitors (never name them): ${b.competitors}`,
   ]
     .filter(Boolean)
     .join("\n");

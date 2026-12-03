@@ -4,7 +4,7 @@ import { getBrand } from "@/lib/providers/brand";
 import { fileUrl } from "@/lib/store";
 import type { Brand } from "@/lib/types";
 
-const TEXT_FIELDS = ["name", "website", "instagram", "facebook", "tiktok", "linkedin", "what_they_sell", "products", "audience", "tone", "market", "industry"] as const;
+const TEXT_FIELDS = ["name", "website", "instagram", "facebook", "tiktok", "linkedin", "what_they_sell", "products", "audience", "tone", "market", "industry", "differentiator", "words_use", "words_avoid", "competitors"] as const;
 
 const withLogo = (b: Brand | null) => (b ? { ...b, logo: fileUrl(b.logo_path) } : null);
 
@@ -43,6 +43,10 @@ export const PUT = route(async ({ store, owner, req }) => {
         tone: "",
         market: "",
         industry: "",
+        differentiator: "",
+        words_use: "",
+        words_avoid: "",
+        competitors: "",
         colors: [],
         logo_path: null,
         updated_at: new Date().toISOString(),

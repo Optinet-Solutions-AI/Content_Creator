@@ -24,8 +24,38 @@ const EMPTY: Form = {
   tone: "",
   market: "",
   industry: "",
+  differentiator: "",
+  words_use: "",
+  words_avoid: "",
+  competitors: "",
   colors: [],
 };
+
+const VOICE: [TextKey, string, string][] = [
+  ["words_use", "Words and phrases you like", "Read from your website. The AI leans on these in captions and on-screen text."],
+  ["words_avoid", "Words you never use", "Such as cheap, luxury, or a competitor's slogan."],
+];
+
+const COMPETE: [TextKey, string, string][] = [
+  ["differentiator", "What makes you different", "Read from your website. Every angle builds on this."],
+  ["competitors", "Competitors", "Names or websites. The AI keeps clear of their style and never names them."],
+];
+
+/** How complete the brand is, by what the AI actually uses, out of 100. */
+function completeness(f: Form, saved: BrandWithLogo | null): { score: number; missing: string[] } {
+  const checks: [boolean, string, number][] = [
+    [Boolean(f.website && f.name), "your website", 15],
+    [Boolean(saved?.catalog?.length), "what you sell", 20],
+    [Boolean(saved?.logo), "a logo", 10],
+    [f.colors.length > 0, "colours", 5],
+    [Boolean(f.what_they_sell && f.audience), "who buys", 15],
+    [Boolean(f.tone), "tone of voice", 10],
+    [Boolean(f.differentiator), "what makes you different", 10],
+    [Boolean(f.words_use || f.words_avoid), "words to use or avoid", 10],
+    [Boolean(f.competitors), "competitors", 5],
+  ];
+  return { score: checks.reduce((n, [ok, , w]) => n + (ok ? w : 0), 0), missing: checks.filter(([ok]) => !ok).map(([, label]) => label) };
+}
 
 const SOCIAL: [TextKey, string, string][] = [
   ["instagram", "Instagram", "https://instagram.com/yourbrand"],
@@ -90,7 +120,7 @@ export default function BrandView() {
       ({ brand }) => {
         if (brand) {
           setSaved(brand);
-          setForm(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, brand[k as keyof Form]])) as Form);
+          setForm(Object.fromEntries(Object.keys(EMPTY).map((k) => [k, brand[k as keyof Form] ?? EMPTY[k as keyof Form]])) as Form);
         }
         setLoaded(true);
       },
@@ -102,7 +132,7 @@ export default function BrandView() {
   }, []);
 
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
-  const dirty = saved ? (Object.keys(EMPTY) as (keyof Form)[]).some((k) => JSON.stringify(form[k]) !== JSON.stringify(saved[k])) : JSON.stringify(form) !== JSON.stringify(EMPTY);
+  const dirty = saved ? (Object.keys(EMPTY) as (keyof Form)[]).some((k) => JSON.stringify(form[k]) !== JSON.stringify(saved[k] ?? EMPTY[k])) : JSON.stringify(form) !== JSON.stringify(EMPTY);
 
   async function save(next: Form = form) {
     const { brand } = await api<{ brand: BrandWithLogo }>("/api/brand", { method: "PUT", json: next });
@@ -164,6 +194,20 @@ export default function BrandView() {
     <div className="mx-auto w-full max-w-3xl px-5 py-6">
       <h1 className="text-2xl font-bold tracking-tight">Brand</h1>
       <p className="mt-1 text-sm text-graphite">Read your website, check what it found, save, and start creating. Every video, image and caption uses this profile.</p>
+      {(() => {
+        const { score, missing } = completeness(form, saved);
+        return (
+          <div className="mt-4 rounded-lg border border-line bg-sheet px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-sm font-semibold">Brand {score}% complete</p>
+              {missing.length > 0 && <p className="truncate text-xs text-graphite">Add {missing.slice(0, 3).join(", ")}</p>}
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-table" role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100} aria-label="Brand complete">
+              <div className={`h-full rounded-full ${score >= 80 ? "bg-ok" : "bg-brand"}`} style={{ width: `${score}%` }} />
+            </div>
+          </div>
+        );
+      })()}
 
       <section className="mt-6 rounded-lg border border-line bg-sheet p-5">
         <label className="label" htmlFor="b-website">
@@ -303,6 +347,28 @@ export default function BrandView() {
           ))}
         </div>
       </section>
+
+      {(
+        [
+          ["How you speak", VOICE],
+          ["Where you compete", COMPETE],
+        ] as [string, [TextKey, string, string][]][]
+      ).map(([title, fields]) => (
+        <section key={title} className="mt-5 rounded-lg border border-line bg-sheet p-5">
+          <h2 className="text-base font-bold">{title}</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {fields.map(([k, label, hint]) => (
+              <div key={k}>
+                <label className="label" htmlFor={`b-${k}`}>
+                  {label}
+                </label>
+                <textarea id={`b-${k}`} rows={2} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+                <p className="mt-1 text-xs text-graphite">{hint}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
 
 
       {error && <p className="mt-4 rounded-md border border-redo/30 bg-redo/10 px-3 py-2 text-sm text-redo">{error}</p>}

@@ -154,6 +154,12 @@ export interface Brand {
   tone: string;
   market: string;
   industry: string;
+  /** What sets it apart from the others. */
+  differentiator: string;
+  /** Words and phrases the brand likes to use, and ones it never uses. */
+  words_use: string;
+  words_avoid: string;
+  competitors: string;
   colors: string[];
   logo_path: string | null;
   updated_at: string;
