@@ -1,12 +1,17 @@
 import "server-only";
+import { secret } from "../account";
 import type { Store } from "../store";
 import { shootSite } from "./site-shot";
 import { findLogo, frequentColors, logoColors, namedColors, siteCss, wordmark, type FoundLogo } from "./site-look";
 import type { Brand } from "../types";
 
-/** The user's brand profile, or null before it is first saved. */
-export async function getBrand(store: Store, owner: string): Promise<Brand | null> {
-  return (await store.list<Brand>("brands", { owner }, "updated_at"))[0] ?? null;
+/**
+ * One of the user's brands: the one asked for when it exists, else the most recently edited.
+ * Null before any brand is saved.
+ */
+export async function getBrand(store: Store, owner: string, id?: string | null): Promise<Brand | null> {
+  const all = await store.list<Brand>("brands", { owner }, "updated_at", false);
+  return all.find((b) => b.id === id) ?? all[0] ?? null;
 }
 
 // Reading a business from its website: the page's own text and links, then OpenAI to sum it up.
@@ -170,10 +175,10 @@ export async function readWebsite(raw: string): Promise<WebsiteRead> {
   const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] ?? "";
   const text = textOf(html).slice(0, 14000);
 
-  if (!process.env.OPENAI_API_KEY) throw new Error("Reading a website needs an OpenAI key.");
+  if (!secret("openai")) throw new Error("Reading a website needs an OpenAI key.");
   const ai = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${secret("openai")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: process.env.OPENAI_CAPTION_MODEL ?? "gpt-5.4-mini",
       messages: [

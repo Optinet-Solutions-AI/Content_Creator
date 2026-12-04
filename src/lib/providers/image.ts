@@ -1,4 +1,5 @@
 import "server-only";
+import { secret } from "../account";
 import { GoogleGenAI } from "@google/genai";
 import sharp from "sharp";
 import { textPath } from "../text-shapes";
@@ -32,7 +33,7 @@ export async function normalizeFrame(image: Buffer, aspect: Aspect = "9:16"): Pr
 }
 
 async function gemini(model: ImageModel, prompt: string, refs: Ref[], aspect: Aspect): Promise<Buffer> {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const ai = new GoogleGenAI({ apiKey: secret("gemini") });
   const res = await ai.models.generateContent({
     model: process.env.GEMINI_IMAGE_MODEL && model.id === "nano-banana" ? process.env.GEMINI_IMAGE_MODEL : model.apiModel,
     contents: [{ text: prompt }, ...refs.map((r) => ({ inlineData: { mimeType: r.mime, data: r.data.toString("base64") } }))],
@@ -46,7 +47,7 @@ async function gemini(model: ImageModel, prompt: string, refs: Ref[], aspect: As
 
 async function openai(model: ImageModel, prompt: string, refs: Ref[], aspect: Aspect): Promise<Buffer> {
   const apiModel = process.env.OPENAI_IMAGE_MODEL ?? model.apiModel;
-  const headers = { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` };
+  const headers = { Authorization: `Bearer ${secret("openai")}` };
   let res: Response;
   if (refs.length) {
     const form = new FormData();
@@ -71,6 +72,31 @@ async function openai(model: ImageModel, prompt: string, refs: Ref[], aspect: As
   return Buffer.from(b64, "base64");
 }
 
+
+/**
+ * fal.ai: one key, many image models. The synchronous endpoint returns image links.
+ * Reference pictures go as data links in image_urls, which fal's edit models read; others ignore it.
+ */
+async function fal(model: ImageModel, prompt: string, refs: Ref[], aspect: Aspect): Promise<Buffer> {
+  const key = secret("fal");
+  if (!key) throw new Error("Add a fal.ai key on the API keys page.");
+  const res = await fetch(`https://fal.run/${model.apiModel}`, {
+    method: "POST",
+    headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      prompt,
+      aspect_ratio: aspect,
+      num_images: 1,
+      ...(refs.length ? { image_urls: refs.map((r) => `data:${r.mime};base64,${r.data.toString("base64")}`) } : {}),
+    }),
+  });
+  const json = (await res.json().catch(() => ({}))) as { images?: { url?: string }[]; detail?: unknown };
+  const url = json.images?.[0]?.url;
+  if (!res.ok || !url) throw new Error(`fal.ai returned no image: ${typeof json.detail === "string" ? json.detail : JSON.stringify(json.detail ?? res.status).slice(0, 300)}`);
+  const img = await fetch(url);
+  if (!img.ok) throw new Error(`Could not download the fal.ai image (${img.status}).`);
+  return Buffer.from(await img.arrayBuffer());
+}
 
 function wrap(text: string, perLine: number, maxLines: number): string[] {
   const lines: string[] = [];
@@ -103,8 +129,9 @@ async function placeholder(prompt: string, label: string, aspect: Aspect): Promi
 }
 
 export function imageReady(model: ImageModel): boolean {
-  if (model.via === "gemini") return Boolean(process.env.GEMINI_API_KEY);
-  if (model.via === "openai") return Boolean(process.env.OPENAI_API_KEY);
+  if (model.via === "gemini") return Boolean(secret("gemini"));
+  if (model.via === "openai") return Boolean(secret("openai"));
+  if (model.via === "fal") return Boolean(secret("fal"));
   return true;
 }
 
@@ -123,6 +150,7 @@ export async function renderFrame(opts: {
   let raw: Buffer;
   if (model.via === "gemini") raw = await gemini(model, prompt, refs, aspect);
   else if (model.via === "openai") raw = await openai(model, prompt, refs, aspect);
+  else if (model.via === "fal") raw = await fal(model, prompt, refs, aspect);
   else raw = await placeholder(opts.cardText, opts.label, aspect);
   return normalizeFrame(raw, aspect);
 }

@@ -4,7 +4,7 @@ import type { Brand } from "@/lib/types";
 import { getBrand } from "@/lib/providers/brand";
 
 /** Upload the brand logo. Small images only, so it can travel through the app's own server. */
-export const POST = route(async ({ store, owner, req }) => {
+export const POST = route(async ({ store, owner, req, brandId }) => {
   const form = await req.formData();
   const file = form.get("logo");
   if (!(file instanceof File) || !file.size) throw new Error("Choose a logo image.");
@@ -13,7 +13,7 @@ export const POST = route(async ({ store, owner, req }) => {
   const ext = file.type === "image/svg+xml" ? "svg" : file.type.split("/")[1].replace("jpeg", "jpg");
   const path = `${owner}/brand/logo-${crypto.randomUUID()}.${ext}`;
   await store.putFile(path, Buffer.from(await file.arrayBuffer()), file.type);
-  const current = await getBrand(store, owner);
+  const current = await getBrand(store, owner, brandId);
   if (!current) throw new Error("Save the brand profile once before adding a logo.");
   const saved = await store.update<Brand>("brands", current.id, { logo_path: path, updated_at: new Date().toISOString() });
   return { brand: { ...saved, logo: fileUrl(saved.logo_path) } };

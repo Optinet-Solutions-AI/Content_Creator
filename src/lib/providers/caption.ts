@@ -1,4 +1,5 @@
 import "server-only";
+import { secret } from "../account";
 
 export const CAPTION_COST = 0.002;
 
@@ -14,7 +15,7 @@ export async function writeCaption(input: {
   /** The brand profile as a few lines, from brandBrief. */
   brand?: string;
 }): Promise<string> {
-  if (!process.env.OPENAI_API_KEY) throw new Error("Writing captions needs an OpenAI key.");
+  if (!secret("openai")) throw new Error("Writing captions needs an OpenAI key.");
   const facts = [
     input.brand,
     input.title && `Video: ${input.title}.`,
@@ -28,7 +29,7 @@ export async function writeCaption(input: {
     .join("\n");
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${secret("openai")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: process.env.OPENAI_CAPTION_MODEL ?? "gpt-5.4-mini",
       messages: [
@@ -61,10 +62,10 @@ export async function checkQuality(input: {
   video: string;
   goal: string;
 }): Promise<{ score: number; notes: string }> {
-  if (!process.env.OPENAI_API_KEY) throw new Error("The quality check needs an OpenAI key.");
+  if (!secret("openai")) throw new Error("The quality check needs an OpenAI key.");
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${secret("openai")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: process.env.OPENAI_CAPTION_MODEL ?? "gpt-5.4-mini",
       messages: [

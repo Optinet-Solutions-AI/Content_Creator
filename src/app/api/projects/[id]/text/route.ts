@@ -64,7 +64,7 @@ export const POST = route<{ id: string }>(async ({ store, params, req, owner }) 
   const pad = H * 0.07;
   const top = position === "top" ? pad : position === "bottom" ? H - pad - blockH : (H - blockH) / 2;
 
-  const brandColor = (await getBrand(store, owner).catch(() => null))?.colors?.[0] ?? "#1c1c1c";
+  const brandColor = (await getBrand(store, owner, project.brand_id).catch(() => null))?.colors?.[0] ?? "#1c1c1c";
   const ink = style === "dark" ? "#111111" : "#ffffff";
   const shade = style === "dark" ? "255,255,255" : "0,0,0";
 

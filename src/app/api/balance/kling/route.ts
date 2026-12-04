@@ -1,3 +1,4 @@
+import { secret, sourceBase } from "@/lib/account";
 import { route } from "@/lib/http";
 
 /**
@@ -7,9 +8,9 @@ import { route } from "@/lib/http";
  * Kling asks for at most one request per second, so the two calls run one after the other.
  */
 export const GET = route(async () => {
-  const key = process.env.KLING_API_KEY;
+  const key = secret("kling");
   if (!key) return { connected: false };
-  const base = process.env.KLING_BASE_URL ?? "https://api-singapore.klingai.com";
+  const base = sourceBase("kling");
   const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
   const end = Date.now();
   const start = end - 90 * 86_400_000;

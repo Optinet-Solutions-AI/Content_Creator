@@ -1,4 +1,5 @@
 import "server-only";
+import { secret } from "../account";
 import { GoogleGenAI, createPartFromUri } from "@google/genai";
 import { sampleStills, videoDuration } from "../ffmpeg";
 
@@ -132,8 +133,8 @@ function parse(text: string | undefined | null): Breakdown {
 
 /** Which service reads videos: Google if it has a key (it watches the video itself), else OpenAI (it reads stills). */
 export function analysisVia(): "gemini" | "openai" | null {
-  if (process.env.GEMINI_API_KEY) return "gemini";
-  if (process.env.OPENAI_API_KEY) return "openai";
+  if (secret("gemini")) return "gemini";
+  if (secret("openai")) return "openai";
   return null;
 }
 
@@ -153,7 +154,7 @@ function photoParts(photos: Photo[]): OpenAIPart[] {
 async function askOpenAI(content: OpenAIPart[]): Promise<Breakdown> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${secret("openai")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: process.env.OPENAI_ANALYSIS_MODEL ?? "gpt-5.5",
       messages: [{ role: "user", content }],
@@ -195,7 +196,7 @@ function geminiModel(): string {
 const geminiPhotos = (photos: Photo[]) => photos.map((p) => ({ inlineData: { mimeType: p.mime, data: p.data.toString("base64") } }));
 
 async function videoViaGemini(video: Buffer, mime: string, brief: Brief): Promise<Breakdown> {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const ai = new GoogleGenAI({ apiKey: secret("gemini") });
 
   // Small videos travel inside the request; larger ones are uploaded first.
   let videoPart;
@@ -255,7 +256,7 @@ export async function breakdownIdea(brief: Brief): Promise<Breakdown> {
   const ask = `${IDEA_TASK}\n\nThe idea: ${brief.idea || "(none given, propose one)"}\n${briefText(brief)}`;
   if (via === "openai") return askOpenAI([{ type: "text", text: ask }, ...photoParts(brief.photos)]);
   if (via === "gemini") {
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const ai = new GoogleGenAI({ apiKey: secret("gemini") });
     const res = await ai.models.generateContent({
       model: geminiModel(),
       contents: [{ role: "user", parts: [{ text: ask }, ...geminiPhotos(brief.photos)] }],

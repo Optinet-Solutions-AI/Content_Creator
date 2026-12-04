@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, inBatches } from "@/lib/api";
 import { ANGLES } from "@/lib/angles";
+import { imageModel } from "@/lib/models";
 import { addDays, at, dayLabel, ymd } from "@/lib/dates";
 import { PLATFORM_NAME, PLATFORMS, type Brand, type Connections, type Platform, type ProjectState } from "@/lib/types";
 
@@ -52,7 +53,7 @@ export default function WeekPlanner({ weekStart, onClose, onDone }: { weekStart:
   const catalog = brand?.catalog ?? [];
   const total = images + videos;
   const when = slots(weekStart, total, time);
-  const rate = conn ? (conn.gemini ? 0.0504 : conn.openai ? 0.041 : 0) : 0;
+  const rate = conn ? imageModel(conn.gemini ? "nano-banana" : conn.openai ? "gpt-image" : "placeholder", conn.models.image).rate : 0;
   const cost = images * (rate + 0.002) + videos * (0.03 + 6 * rate + 0.002);
   const running = Boolean(progress) && !finished;
 

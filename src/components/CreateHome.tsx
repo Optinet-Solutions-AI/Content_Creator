@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { ANGLES } from "@/lib/angles";
+import { imageModel } from "@/lib/models";
 import { MEDIA_BUCKET, browserClient } from "@/lib/supabase-browser";
 import type { Brand, Connections } from "@/lib/types";
 
@@ -87,7 +88,7 @@ export default function CreateHome() {
   const items = brand?.catalog ?? [];
   const steps = setupSteps(brand ?? null);
   const stepsDone = steps.filter((s) => s.done).length;
-  const rate = conn ? (conn.gemini ? 0.0504 : conn.openai ? 0.041 : 0) : null;
+  const rate = conn ? imageModel(conn.gemini ? "nano-banana" : conn.openai ? "gpt-image" : "placeholder", conn.models.image).rate : null;
   const videoCost = rate === null ? "" : `About $${(0.03 + 6 * rate).toFixed(2)} for the storyboard and frames.`;
   const imageCost = rate === null ? "" : rate ? `About $${(2 * rate).toFixed(2)} for two versions.` : "Free placeholder versions.";
   const short = brand?.name ? brand.name.split(/[—|-]/)[0].trim() : "";

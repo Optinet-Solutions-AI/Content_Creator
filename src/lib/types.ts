@@ -36,6 +36,18 @@ export interface Project {
   final_path: string | null;
   error: string | null;
   created_at: string;
+  /** The brand it was made for. Missing on rows saved before several brands existed. */
+  brand_id?: string | null;
+  /** The library folder it is in, or none. */
+  folder_id?: string | null;
+}
+
+export interface Folder {
+  id: string;
+  owner: string;
+  brand_id: string | null;
+  name: string;
+  created_at: string;
 }
 
 export interface Scene {
@@ -173,6 +185,7 @@ export interface Activity {
   text: string;
   project_id: string | null;
   post_id: string | null;
+  brand_id?: string | null;
 }
 
 export interface PostRow extends Post {
@@ -194,6 +207,11 @@ export interface Connections {
   macMini: boolean;
   /** Facebook and Instagram connecting is set up (Meta app id and secret on the server). */
   meta: boolean;
+  fal: boolean;
+  /** Which sources have a key, by type (kling, openai...) and by id for added ones. */
+  sources: Record<string, boolean>;
+  /** This account's models: built in, edited and added. */
+  models: { video: import("./models").VideoModel[]; image: import("./models").ImageModel[] };
   /** "supabase" when the database is connected, "local" when running on local files. */
   storage: "supabase" | "local";
   /** The signed-in user. Files are stored under a folder with this name. */

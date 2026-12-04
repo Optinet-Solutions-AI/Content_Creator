@@ -1,3 +1,4 @@
+import { catalog } from "@/lib/account";
 import { connections, defaultModels } from "@/lib/connections";
 import { logActivity } from "@/lib/activity";
 import { getBrand } from "@/lib/providers/brand";
@@ -53,12 +54,14 @@ export const GET = route(async ({ store, owner }) => {
         cover: fileUrl(cover),
         video: fileUrl(p.final_path),
         kind: p.kind ?? "video",
+        brand_id: p.brand_id ?? null,
+        folder_id: p.folder_id ?? null,
       };
     }),
   );
 });
 
-export const POST = route(async ({ store, owner, req }) => {
+export const POST = route(async ({ store, owner, req, brandId }) => {
   const form = await req.formData();
   const text = (k: string) => String(form.get(k) ?? "").trim();
   const files = (k: string) => form.getAll(k).filter((f): f is File => f instanceof File && f.size > 0);
@@ -71,7 +74,7 @@ export const POST = route(async ({ store, owner, req }) => {
   // An image post is stored as an "idea" project with kind "image"; its brief is the idea.
   const isImage = asked === "image";
   // "item" is one thing from the brand's catalog: its name, description and photos come with it.
-  const brandProfile = await getBrand(store, owner).catch(() => null);
+  const brandProfile = await getBrand(store, owner, brandId).catch(() => null);
   const item = brandProfile?.catalog?.find((c) => c.id === text("item")) ?? null;
   const mode = asked === "idea" || isImage ? "idea" : "copy";
 
@@ -154,10 +157,12 @@ export const POST = route(async ({ store, owner, req }) => {
     // Only image posts send these, so creating a video works before the column exists.
     ...(isImage ? { kind: "image" as const, aspect: (["9:16", "4:5", "1:1"].includes(text("aspect")) ? text("aspect") : "4:5") as Project["aspect"] } : {}),
     ...models,
-    final_resolution: finalResolution(videoModel(models.final_model)),
+    final_resolution: finalResolution(videoModel(models.final_model, catalog().video)),
     final_path: null,
     error: null,
     created_at: new Date().toISOString(),
+    ...(brandProfile ? { brand_id: brandProfile.id } : {}),
+    ...(/^[0-9a-f-]{36}$/.test(text("folder_id")) ? { folder_id: text("folder_id") } : {}),
   });
   if (isImage) {
     // One scene per version wanted. The image screen makes them as soon as it opens.
@@ -193,7 +198,7 @@ export const POST = route(async ({ store, owner, req }) => {
     owner,
     isImage ? "image" : "video",
     isImage ? "Started an image post" : mode === "copy" ? "Started a video by copying one" : "Started a video from an idea",
-    { project_id: id },
+    { project_id: id, brand_id: brandProfile?.id },
   );
   return { id: project.id };
 });

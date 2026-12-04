@@ -1,17 +1,21 @@
 import "server-only";
+import { catalog, secret, sourcesReady } from "./account";
 import type { Connections } from "./types";
 import { supabaseConfigured } from "./store";
 
-/** Which outside services have a key set on this server. */
+/** Which outside services have a key, added in the app or set on this server. */
 export function connections(): Connections {
   return {
-    kling: Boolean(process.env.KLING_API_KEY),
-    byteplus: Boolean(process.env.ARK_API_KEY),
-    sand: Boolean(process.env.SAND_API_KEY),
-    gemini: Boolean(process.env.GEMINI_API_KEY),
-    openai: Boolean(process.env.OPENAI_API_KEY),
+    kling: Boolean(secret("kling")),
+    byteplus: Boolean(secret("byteplus")),
+    sand: Boolean(secret("sand")),
+    gemini: Boolean(secret("gemini")),
+    openai: Boolean(secret("openai")),
+    fal: Boolean(secret("fal")),
     macMini: false,
     meta: Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET),
+    sources: sourcesReady(),
+    models: catalog(),
     storage: supabaseConfigured() ? "supabase" : "local",
   };
 }

@@ -119,6 +119,47 @@ const GROUPS: { title: string; checks: Check[] }[] = [
     ],
   },
   {
+    title: "Brands, logs and keys",
+    checks: [
+      {
+        id: "m-add",
+        todo: "Setup > Brands: Add a brand with a name and website, then Read my website on the Brand page that opens.",
+        expect: "The side menu says Working on with the new brand. Brand fills in from its website. Home shows its products.",
+        cost: "About $0.01",
+      },
+      {
+        id: "m-switch",
+        todo: "Switch back to the first brand in the side menu.",
+        expect: "The page reloads with the first brand on Home and Brand. Nothing of the first brand changed.",
+      },
+      {
+        id: "m-library",
+        todo: "Library: pick All brands, then one brand. Make a folder with + New folder, open a piece and move it into the folder.",
+        expect: "All brands shows a section per brand with Videos and Images apart. The piece shows under the folder chip, and stays there after a refresh.",
+      },
+      {
+        id: "m-delete",
+        todo: "Brands: delete the brand you added.",
+        expect: "It asks first. After, the brand is gone and anything made for it shows under No brand in the library.",
+      },
+      {
+        id: "m-logs",
+        todo: "Setup > Logs. Open the AI calls tab.",
+        expect: "Activity shows adding and deleting that brand today. AI calls lists each frame and clip with its model and cost; failed ones show the error in red.",
+      },
+      {
+        id: "m-keys",
+        todo: "Setup > API keys: add a key for a service, then click Check on it.",
+        expect: "It shows as Key ending and its last 4 characters, never the whole key. Check says The key works (fal.ai and other services have no free check).",
+      },
+      {
+        id: "m-models",
+        todo: "Models: Edit a model, change its note, Save. Then Undo edits.",
+        expect: "The note changes and the model shows Edited; after Undo edits it is back to the original.",
+      },
+    ],
+  },
+  {
     title: "Everywhere else",
     checks: [
       {

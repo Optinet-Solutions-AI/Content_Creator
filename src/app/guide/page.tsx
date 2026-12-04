@@ -717,10 +717,39 @@ export default function Guide() {
 
         <section id="new" className="space-y-3 rounded-lg border border-brand/30 bg-brand/5 p-5">
           <h2 className={h2}>What&apos;s new: test these first</h2>
-          <p className="text-sm text-graphite">Added on 2 December 2026. Tick each off in your notes; anything that does not match is a bug to report.</p>
+          <p className="text-sm text-graphite">Added on 2 to 4 December 2026. Tick each off in your notes; anything that does not match is a bug to report.</p>
           <ol className="list-decimal space-y-2.5 pl-5 text-sm">
             {(
               [
+                [
+                  "Several brands",
+                  <>
+                    {b("Setup > Brands")} lists every brand: add one, {b("Use")}, {b("Edit")} or {b("Delete")} it. Switch the brand you are working on at the top of
+                    the side menu; Home, Brand and everything new you make use it. Run {b("0008_brands_folders_keys.sql")} in Supabase first.
+                  </>,
+                  null,
+                ],
+                [
+                  "Library by brand, with folders",
+                  <>
+                    Pick a brand, or {b("All brands")} for one section per brand. Videos and images are shown apart. {b("+ New folder")} makes a folder for
+                    the brand; open any piece and choose its {b("Folder")} or {b("Brand")} at the bottom of the panel.
+                  </>,
+                  null,
+                ],
+                [
+                  "Logs",
+                  <>{b("Setup > Logs")}: everything done in the app by day, and every AI call with its model, cost and any error. Filter by brand or search.</>,
+                  null,
+                ],
+                [
+                  "API keys and your own models",
+                  <>
+                    {b("Setup > API keys")}: add, check, replace or remove the key for each AI service, including {b("fal.ai")} (one key, many models) and any
+                    Seedance-style service. On {b("Models")}, {b("Edit")} any model&apos;s price, name or API name, hide it, or {b("Add a model")}.
+                  </>,
+                  null,
+                ],
                 [
                   "Text on images",
                   <>

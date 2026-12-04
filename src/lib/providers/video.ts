@@ -1,6 +1,7 @@
 import "server-only";
 import type { Resolution, VideoModel } from "../models";
 import { billedSeconds } from "../models";
+import { secret, sourceBase, sourceById } from "../account";
 
 // Adapters for the paid video makers. Each turns one approved frame plus a
 // motion prompt into a clip. All three are asynchronous: submit, then check.
@@ -51,7 +52,7 @@ async function call(url: string, key: string, init?: { method?: string; body?: u
 
 /** Kling's current API: model in the path, static API key. */
 function kling(key: string): VideoAdapter {
-  const base = process.env.KLING_BASE_URL ?? "https://api-singapore.klingai.com";
+  const base = sourceBase("kling");
   return {
     async submit({ model, prompt, frame, resolution, seconds }) {
       const json = await call(`${base}/image-to-video/${model.apiModel}`, key, {
@@ -125,18 +126,62 @@ function ark(base: string, key: string, name: string): VideoAdapter {
   };
 }
 
-/** The adapter for a model, or null when its key is not set. */
+/**
+ * fal.ai's queue: submit, then poll the status link it returns, then read the result.
+ * Most image-to-video models there take prompt, image_url and duration; the task id keeps both links.
+ */
+function fal(key: string): VideoAdapter {
+  const headers = { Authorization: `Key ${key}`, "Content-Type": "application/json" };
+  const read = async (url: string, init?: RequestInit) => {
+    const res = await fetch(url, { ...init, headers });
+    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    return { res, json };
+  };
+  return {
+    async submit({ model, prompt, frame, seconds }) {
+      const { res, json } = await read(`${sourceBase("fal")}/${model.apiModel}`, {
+        method: "POST",
+        body: JSON.stringify({
+          prompt,
+          image_url: `data:image/jpeg;base64,${frame.toString("base64")}`,
+          duration: String(billedSeconds(model, seconds)),
+          aspect_ratio: "9:16",
+        }),
+      });
+      if (!res.ok || !json.status_url || !json.response_url) {
+        throw new Error(`fal.ai said ${res.status}: ${JSON.stringify(json.detail ?? json).slice(0, 300)}`);
+      }
+      return `${json.status_url} ${json.response_url}`;
+    },
+    async check(taskId) {
+      const [statusUrl, responseUrl] = taskId.split(" ");
+      const { json } = await read(statusUrl);
+      if (json.status !== "COMPLETED") return { state: "running" };
+      const out = await read(responseUrl);
+      const url = (out.json.video as { url?: string } | undefined)?.url;
+      if (url) return { state: "succeeded", url };
+      return { state: "failed", error: `fal.ai: ${JSON.stringify(out.json.detail ?? out.json).slice(0, 300)}` };
+    },
+  };
+}
+
+/** The adapter for a model, or null when its key is not set (on the API keys page or the server). */
 export function videoAdapter(model: VideoModel): VideoAdapter | null {
   if (model.via === "kling") {
-    return process.env.KLING_API_KEY ? kling(process.env.KLING_API_KEY) : null;
+    const key = secret("kling");
+    return key ? kling(key) : null;
   }
-  if (model.via === "byteplus") {
-    const base = process.env.ARK_BASE_URL ?? "https://ark.ap-southeast.bytepluses.com/api/v3";
-    return process.env.ARK_API_KEY ? ark(base, process.env.ARK_API_KEY, "BytePlus") : null;
+  if (model.via === "byteplus" || model.via === "sand") {
+    const key = secret(model.via);
+    return key ? ark(sourceBase(model.via), key, model.via === "sand" ? "Sand AI" : "BytePlus") : null;
   }
-  if (model.via === "sand") {
-    const base = process.env.SAND_BASE_URL ?? "https://api.sand.ai/compatible/ark/api/v3";
-    return process.env.SAND_API_KEY ? ark(base, process.env.SAND_API_KEY, "Sand AI") : null;
+  if (model.via === "fal") {
+    const key = secret("fal");
+    return key ? fal(key) : null;
+  }
+  if (model.via === "ark" && model.source) {
+    const s = sourceById(model.source);
+    return s ? ark(s.base.replace(/\/+$/, ""), s.key, s.name) : null;
   }
   return null;
 }

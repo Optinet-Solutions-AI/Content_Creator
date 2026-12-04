@@ -11,7 +11,15 @@ export interface VideoModel {
   name: string;
   maker: string;
   /** Which adapter talks to it. */
-  via: "kling" | "byteplus" | "sand" | "animatic" | "mac-mini";
+  via: "kling" | "byteplus" | "sand" | "fal" | "ark" | "animatic" | "mac-mini";
+  /** For a model on an added source (API keys page): that source's id. */
+  source?: string;
+  /** Added on the Models page, not built in. */
+  custom?: boolean;
+  /** Hidden from the pickers on the Models page. Videos already using it keep working. */
+  hidden?: boolean;
+  /** A built-in model changed on the Models page. */
+  edited?: boolean;
   /** The model name the maker's API expects. */
   apiModel: string;
   /** Dollars per second of output, by resolution. Lowest first. */
@@ -117,7 +125,10 @@ export interface ImageModel {
   id: string;
   name: string;
   maker: string;
-  via: "gemini" | "openai" | "placeholder";
+  via: "gemini" | "openai" | "fal" | "placeholder";
+  custom?: boolean;
+  hidden?: boolean;
+  edited?: boolean;
   apiModel: string;
   /** Dollars per frame. */
   rate: number;
@@ -163,12 +174,87 @@ export const IMAGE_MODELS: ImageModel[] = [
   },
 ];
 
-export function videoModel(id: string): VideoModel {
-  return VIDEO_MODELS.find((m) => m.id === id) ?? VIDEO_MODELS[VIDEO_MODELS.length - 1];
+/** Look a model up in a list (the account's own, from mergeModels), falling back to the free built-in one. */
+export function videoModel(id: string, list: VideoModel[] = VIDEO_MODELS): VideoModel {
+  return list.find((m) => m.id === id) ?? VIDEO_MODELS[VIDEO_MODELS.length - 1];
 }
 
-export function imageModel(id: string): ImageModel {
-  return IMAGE_MODELS.find((m) => m.id === id) ?? IMAGE_MODELS[IMAGE_MODELS.length - 1];
+export function imageModel(id: string, list: ImageModel[] = IMAGE_MODELS): ImageModel {
+  return list.find((m) => m.id === id) ?? IMAGE_MODELS[IMAGE_MODELS.length - 1];
+}
+
+/** A row from the Models page: edits a built-in model (same model_id) or adds a new one. */
+export interface ModelRow {
+  id: string;
+  owner: string;
+  model_id: string;
+  kind: "video" | "image";
+  name: string;
+  maker: string;
+  via: string;
+  source_id: string | null;
+  api_model: string;
+  rates: Partial<Record<Resolution, number>>;
+  rate: number;
+  min_seconds: number;
+  max_seconds: number;
+  note: string;
+  hidden: boolean;
+  created_at: string;
+}
+
+export interface Catalog {
+  video: VideoModel[];
+  image: ImageModel[];
+}
+
+/** The built-in models with the account's edits applied, then the models it added. */
+export function mergeModels(rows: ModelRow[]): Catalog {
+  const byId = new Map(rows.map((r) => [r.model_id, r]));
+  const video: VideoModel[] = VIDEO_MODELS.map((m) => {
+    const r = byId.get(m.id);
+    if (!r || r.kind !== "video") return m;
+    return {
+      ...m,
+      name: r.name || m.name,
+      apiModel: r.api_model || m.apiModel,
+      rates: Object.keys(r.rates ?? {}).length ? r.rates : m.rates,
+      minSeconds: r.min_seconds || m.minSeconds,
+      maxSeconds: r.max_seconds || m.maxSeconds,
+      note: r.note || m.note,
+      hidden: r.hidden,
+      edited: true,
+    };
+  });
+  const image: ImageModel[] = IMAGE_MODELS.map((m) => {
+    const r = byId.get(m.id);
+    if (!r || r.kind !== "image") return m;
+    return { ...m, name: r.name || m.name, apiModel: r.api_model || m.apiModel, rate: Number(r.rate) >= 0 ? Number(r.rate) : m.rate, note: r.note || m.note, hidden: r.hidden, edited: true };
+  });
+  const builtIn = new Set([...VIDEO_MODELS, ...IMAGE_MODELS].map((m) => m.id));
+  for (const r of rows) {
+    if (builtIn.has(r.model_id)) continue;
+    if (r.kind === "video") {
+      // Free models go last, so the fallback (the last one) stays the built-in free one.
+      video.splice(video.length - 2, 0, {
+        id: r.model_id,
+        name: r.name,
+        maker: r.maker,
+        via: r.via as VideoModel["via"],
+        source: r.source_id ?? undefined,
+        apiModel: r.api_model,
+        rates: r.rates ?? {},
+        minSeconds: r.min_seconds,
+        maxSeconds: r.max_seconds,
+        note: r.note,
+        custom: true,
+        hidden: r.hidden,
+      });
+    } else {
+      image.splice(image.length - 1, 0, { id: r.model_id, name: r.name, maker: r.maker, via: r.via as ImageModel["via"], apiModel: r.api_model, rate: Number(r.rate), note: r.note, custom: true, hidden: r.hidden });
+    }
+  }
+  return { video, image };
 }
 
 export function resolutionsOf(m: VideoModel): Resolution[] {
@@ -208,4 +294,12 @@ export function pixelSize(resolution: Resolution): { width: number; height: numb
 export function money(n: number): string {
   if (n === 0) return "Free";
   return n < 0.1 ? `$${n.toFixed(3)}` : `$${n.toFixed(2)}`;
+}
+
+/** Whether a model can run: its service has a key (sources comes from /api/connections). */
+export function modelReady(m: { via: string; source?: string }, sources: Record<string, boolean>): boolean {
+  if (m.via === "animatic" || m.via === "placeholder") return true;
+  if (m.via === "mac-mini") return false;
+  if (m.via === "ark") return Boolean(m.source && sources[m.source]);
+  return Boolean(sources[m.via]);
 }

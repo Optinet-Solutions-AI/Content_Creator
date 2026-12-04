@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, inBatches } from "@/lib/api";
-import { IMAGE_MODELS, imageModel, money } from "@/lib/models";
+import { imageModel, modelReady, money } from "@/lib/models";
 import type { Connections, ProjectState, Scene } from "@/lib/types";
 import SwipeReview from "./SwipeReview";
 
@@ -26,7 +26,7 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
   const started = useRef(false);
   const offered = useRef(false);
   const { project: p, scenes, jobs } = state;
-  const model = imageModel(p.frame_model);
+  const model = imageModel(p.frame_model, conn.models.image);
   const shape = SHAPE[p.aspect ?? "4:5"] ?? SHAPE["4:5"];
   const spent = jobs.reduce((n, j) => n + Number(j.cost), 0);
 
@@ -83,7 +83,7 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
 
   const pick = (sceneId: string) => run("Picking", async () => setState(await api<ProjectState>(`/api/projects/${p.id}/choose`, { json: { scene_id: sceneId } })));
 
-  const modelOk = (via: string) => (via === "gemini" ? conn.gemini : via === "openai" ? conn.openai : true);
+
   const price = model.rate ? money(model.rate) : "free";
 
   return (
@@ -219,10 +219,10 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
               value={p.frame_model}
               onChange={(e) => run("Saving", async () => setState(await api<ProjectState>(`/api/projects/${p.id}`, { method: "PATCH", json: { frame_model: e.target.value } })))}
             >
-              {IMAGE_MODELS.map((m) => (
-                <option key={m.id} value={m.id} disabled={!modelOk(m.via)}>
+              {conn.models.image.filter((m) => !m.hidden || m.id === p.frame_model).map((m) => (
+                <option key={m.id} value={m.id} disabled={!modelReady(m, conn.sources)}>
                   {m.name}, {m.rate ? `$${m.rate.toFixed(3)} an image` : "free"}
-                  {modelOk(m.via) ? "" : " (needs a key)"}
+                  {modelReady(m, conn.sources) ? "" : " (needs a key)"}
                 </option>
               ))}
             </select>

@@ -4,12 +4,11 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, inBatches } from "@/lib/api";
 import {
-  IMAGE_MODELS,
-  VIDEO_MODELS,
   clipCost,
   draftResolution,
   finalResolution,
   imageModel,
+  modelReady,
   money,
   resolutionsOf,
   videoModel,
@@ -23,13 +22,6 @@ import SwipeReview from "./SwipeReview";
 const STEP_NAME: Record<Stage, string> = { breakdown: "Shot list", frames: "Frames", draft: "Draft", final: "Final" };
 const file = (path: string | null) => (path ? `/api/files/${path}` : undefined);
 
-function videoConnected(m: VideoModel, c: Connections): boolean {
-  if (m.via === "kling") return c.kling;
-  if (m.via === "byteplus") return c.byteplus;
-  if (m.via === "sand") return c.sand;
-  if (m.via === "mac-mini") return c.macMini;
-  return true;
-}
 
 export default function Studio() {
   const { id } = useParams<{ id: string }>();
@@ -116,9 +108,9 @@ export default function Studio() {
   const { project: p, scenes, jobs } = state;
   const reached = STAGES.indexOf(p.stage);
   const current = view && STAGES.indexOf(view) <= reached ? view : p.stage;
-  const frameM = imageModel(p.frame_model);
-  const draftM = videoModel(p.draft_model);
-  const finalM = videoModel(p.final_model);
+  const frameM = imageModel(p.frame_model, conn.models.image);
+  const draftM = videoModel(p.draft_model, conn.models.video);
+  const finalM = videoModel(p.final_model, conn.models.video);
   const dRes = draftResolution(draftM);
   const fRes = finalResolution(finalM, p.final_resolution);
   const spent = (...kinds: JobKind[]) => jobs.filter((j) => kinds.includes(j.kind)).reduce((n, j) => n + j.cost, 0);
@@ -178,9 +170,10 @@ export default function Studio() {
   const draftCost = scenes.reduce((n, s) => n + clipCost(draftM, dRes, s.duration), 0);
   const finalCost = scenes.reduce((n, s) => n + clipCost(finalM, fRes, s.duration), 0);
 
-  const videoOptions = (res: (m: VideoModel) => string) =>
-    VIDEO_MODELS.map((m) => {
-      const ok = videoConnected(m, conn);
+  // Hidden models stay listed only while this video uses them.
+  const videoOptions = (res: (m: VideoModel) => string, using: string) =>
+    conn.models.video.filter((m) => !m.hidden || m.id === using).map((m) => {
+      const ok = modelReady(m, conn.sources);
       const rate = m.rates[res(m) as keyof typeof m.rates] ?? 0;
       return (
         <option key={m.id} value={m.id} disabled={!ok}>
@@ -359,8 +352,8 @@ export default function Studio() {
                 Frames made by
               </label>
               <select id="frame-model" className="field" value={p.frame_model} onChange={(e) => patchProject({ frame_model: e.target.value })}>
-                {IMAGE_MODELS.map((m) => {
-                  const ok = m.via === "gemini" ? conn.gemini : m.via === "openai" ? conn.openai : true;
+                {conn.models.image.filter((m) => !m.hidden || m.id === p.frame_model).map((m) => {
+                  const ok = modelReady(m, conn.sources);
                   return (
                     <option key={m.id} value={m.id} disabled={!ok}>
                       {m.name}, {m.rate ? `$${m.rate.toFixed(3)} a frame` : "free"}
@@ -417,7 +410,7 @@ export default function Studio() {
                 Draft made by
               </label>
               <select id="draft-model" className="field" value={p.draft_model} onChange={(e) => patchProject({ draft_model: e.target.value })}>
-                {videoOptions((m) => draftResolution(m))}
+                {videoOptions((m) => draftResolution(m), p.draft_model)}
               </select>
               <p className="text-xs text-graphite">{draftM.note}</p>
               <button
@@ -446,7 +439,7 @@ export default function Studio() {
                 Final made by
               </label>
               <select id="final-model" className="field" value={p.final_model} onChange={(e) => patchProject({ final_model: e.target.value })}>
-                {videoOptions((m) => finalResolution(m, p.final_resolution))}
+                {videoOptions((m) => finalResolution(m, p.final_resolution), p.final_model)}
               </select>
               <label className="label" htmlFor="final-res">
                 Final quality

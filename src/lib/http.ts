@@ -1,5 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
+import { loadAccount, withAccount } from "./account";
 import { authed, type Store } from "./store";
 
 interface Ctx<P> {
@@ -7,6 +8,14 @@ interface Ctx<P> {
   owner: string;
   req: Request;
   params: P;
+  /** The brand picked in the side menu (a cookie), or null for the default one. */
+  brandId: string | null;
+}
+
+/** The brand chosen in this browser. */
+export function brandCookie(req: Request): string | null {
+  const m = (req.headers.get("cookie") ?? "").match(/(?:^|;\s*)brand=([0-9a-f-]{36})/);
+  return m ? m[1] : null;
 }
 
 /**
@@ -20,7 +29,8 @@ export function route<P = Record<string, never>>(fn: (ctx: Ctx<P>) => Promise<Re
     const auth = await authed();
     if (auth instanceof Response) return auth;
     try {
-      const out = await fn({ ...auth, req, params: await ctx.params });
+      const account = await loadAccount(auth.store, auth.owner);
+      const out = await withAccount(account, async () => fn({ ...auth, req, params: await ctx.params, brandId: brandCookie(req) }));
       return out instanceof Response ? out : Response.json(out);
     } catch (e) {
       let message = e instanceof Error ? e.message : String(e);

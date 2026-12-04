@@ -1,5 +1,5 @@
 import { route } from "@/lib/http";
-import { IMAGE_MODELS, VIDEO_MODELS } from "@/lib/models";
+import { catalog } from "@/lib/account";
 import type { Campaign, Insights, Job, Post, Project } from "@/lib/types";
 
 
@@ -12,7 +12,7 @@ const STEP_NAME: Record<string, string> = {
 };
 
 function modelName(id: string): string {
-  return VIDEO_MODELS.find((m) => m.id === id)?.name ?? IMAGE_MODELS.find((m) => m.id === id)?.name ?? (id === "openai" ? "OpenAI" : id === "gemini" ? "Google" : id === "built-in" ? "Built in" : id);
+  return catalog().video.find((m) => m.id === id)?.name ?? catalog().image.find((m) => m.id === id)?.name ?? (id === "openai" ? "OpenAI" : id === "gemini" ? "Google" : id === "built-in" ? "Built in" : id);
 }
 
 export const GET = route(async ({ store, owner }): Promise<Insights> => {

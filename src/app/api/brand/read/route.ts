@@ -27,12 +27,12 @@ async function photo(address: string): Promise<Buffer | null> {
  * The logo and the catalog (what the business sells, with photos) are saved straight away:
  * a logo the user uploaded is never replaced, and the catalog is replaced by what the site shows now.
  */
-export const POST = route(async ({ store, owner, req }) => {
+export const POST = route(async ({ store, owner, req, brandId }) => {
   const { url } = (await req.json()) as { url?: string };
   if (!url?.trim()) throw new Error("Type the website address first.");
   const { logo, catalog: found, ...facts } = await readWebsite(url);
 
-  let brand = await getBrand(store, owner);
+  let brand = await getBrand(store, owner, brandId);
   brand ??= await store.insert<Brand>("brands", {
     id: crypto.randomUUID(),
     owner,

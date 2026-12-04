@@ -11,7 +11,7 @@ export async function logActivity(
   owner: string,
   kind: string,
   text: string,
-  refs: { project_id?: string | null; post_id?: string | null } = {},
+  refs: { project_id?: string | null; post_id?: string | null; brand_id?: string | null } = {},
 ): Promise<void> {
   try {
     await store.insert<Activity>("activity", {
@@ -22,6 +22,8 @@ export async function logActivity(
       text,
       project_id: refs.project_id ?? null,
       post_id: refs.post_id ?? null,
+      // Sent only when known, so logging works before the brand_id column exists.
+      ...(refs.brand_id ? { brand_id: refs.brand_id } : {}),
     });
   } catch (e) {
     console.error("activity not recorded:", e instanceof Error ? e.message : e);

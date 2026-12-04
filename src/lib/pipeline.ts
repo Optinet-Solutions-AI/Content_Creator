@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { brandBrief, getBrand } from "./providers/brand";
 import type { Brand, Job, JobKind, Project, ProjectState, Scene } from "./types";
 import type { Store } from "./store";
+import { catalog } from "./account";
 import { clipCost, draftResolution, finalResolution, imageModel, pixelSize, videoModel } from "./models";
 import { animatic, joinClips, stillsAt } from "./ffmpeg";
 import { imageReady, renderFrame, type Ref } from "./providers/image";
@@ -72,7 +73,7 @@ export async function runBreakdown(store: Store, p: Project): Promise<void> {
         mime: "image/jpeg",
       })),
     );
-    const brand = await getBrand(store, p.owner).catch(() => null);
+    const brand = await getBrand(store, p.owner, p.brand_id).catch(() => null);
     const brief = { product_name: p.product_name, product_notes: p.product_notes, changes: p.changes, idea: p.idea, photos, brand: brandBrief(brand) };
     const source = p.source_path ? await store.readFile(p.source_path) : null;
     const result = source ? await breakdownVideo(source, videoMimeOf(p.source_path!), brief) : await breakdownIdea(brief);
@@ -210,7 +211,7 @@ function framePrompt(p: Project, s: Scene, hasRef: boolean, productCount: number
 
 /** Step 2. Make (or redo) the still for one shot. A redo note edits the current frame instead of starting over. */
 export async function makeFrame(store: Store, p: Project, s: Scene, redoNote?: string): Promise<Scene> {
-  const model = imageModel(p.frame_model);
+  const model = imageModel(p.frame_model, catalog().image);
   if (!imageReady(model)) throw new Error(`${model.name} is not connected. Add its key on the Models page, or pick another frame model.`);
   const job = await newJob(store, p, "frame", model.id, { scene_id: s.id });
   await store.update<Scene>("scenes", s.id, { frame_status: "working", error: null });
@@ -229,7 +230,7 @@ export async function makeFrame(store: Store, p: Project, s: Scene, redoNote?: s
       model,
       prompt:
         framePrompt(p, s, !editing && Boolean(s.ref_path), products.length, useLogo, editing ? redoNote : undefined) +
-        brandLook(await getBrand(store, p.owner).catch(() => null), p.kind === "image"),
+        brandLook(await getBrand(store, p.owner, p.brand_id).catch(() => null), p.kind === "image"),
       refs,
       label: p.kind === "image" ? `Version ${s.idx + 1}` : `Shot ${s.idx + 1}`,
       cardText: redoNote ? `${s.shot} (${redoNote})` : s.shot,
@@ -267,7 +268,7 @@ function clipPrompt(p: Project, s: Scene): string {
 /** Steps 3 and 4. Start the clip for one shot at draft or final quality. */
 export async function startClip(store: Store, p: Project, s: Scene, stage: "draft" | "final"): Promise<void> {
   if (!s.frame_path) throw new Error("This shot has no frame yet.");
-  const model = videoModel(stage === "draft" ? p.draft_model : p.final_model);
+  const model = videoModel(stage === "draft" ? p.draft_model : p.final_model, catalog().video);
   const resolution = stage === "draft" ? draftResolution(model) : finalResolution(model, p.final_resolution);
   const statusKey = `${stage}_status` as const;
   const pathKey = `${stage}_path` as const;
@@ -315,7 +316,7 @@ export async function advance(store: Store, state: ProjectState): Promise<boolea
   for (const job of state.jobs) {
     if (job.status !== "running" || !job.task_id || !job.scene_id || finishing.has(job.id)) continue;
     if (job.kind !== "draft" && job.kind !== "final") continue;
-    const model = videoModel(job.model);
+    const model = videoModel(job.model, catalog().video);
     const adapter = videoAdapter(model);
     const scene = state.scenes.find((s) => s.id === job.scene_id);
     if (!adapter || !scene) continue;
@@ -352,7 +353,7 @@ export async function joinStage(store: Store, state: ProjectState, stage: "draft
   const { project: p, scenes } = state;
   const missing = scenes.filter((s) => !s[`${stage}_path`]);
   if (missing.length) throw new Error(`Shot ${missing[0].idx + 1} has no ${stage} clip yet.`);
-  const model = videoModel(stage === "draft" ? p.draft_model : p.final_model);
+  const model = videoModel(stage === "draft" ? p.draft_model : p.final_model, catalog().video);
   const resolution = stage === "draft" ? draftResolution(model) : finalResolution(model, p.final_resolution);
   const { width, height } = pixelSize(resolution);
   const clips = await Promise.all(scenes.map(async (s) => ({ data: await store.readFile(s[`${stage}_path`]!), seconds: s.duration })));
