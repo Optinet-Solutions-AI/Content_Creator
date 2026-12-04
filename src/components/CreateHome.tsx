@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import BrandPicker from "./BrandPicker";
+import BrandLogo from "./BrandLogo";
+import type { BrandItem } from "./Sidebar";
 import { ANGLES } from "@/lib/angles";
 import { imageModel } from "@/lib/models";
 import { MEDIA_BUCKET, browserClient } from "@/lib/supabase-browser";
@@ -64,6 +65,8 @@ function setupSteps(b: BrandView | null): { label: string; done: boolean }[] {
 export default function CreateHome() {
   const router = useRouter();
   const [brand, setBrand] = useState<BrandView | null | undefined>(undefined);
+  const [brands, setBrands] = useState<BrandItem[]>([]);
+  const [brandId, setBrandId] = useState("");
   const [conn, setConn] = useState<Connections | null>(null);
   const [recent, setRecent] = useState<Recent[] | null>(null);
   const [picked, setPicked] = useState<string>("");
@@ -75,10 +78,11 @@ export default function CreateHome() {
   const more = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
-    api<{ brand: BrandView | null }>("/api/brand").then(
+    api<{ current: string | null; brands: BrandItem[] }>("/api/brands").then(
       (r) => {
-        setBrand(r.brand);
-        setPicked(r.brand?.catalog?.[0]?.id ?? "other");
+        setBrands(r.brands);
+        if (r.current) pickBrand(r.current);
+        else setBrand(null);
       },
       () => setBrand(null),
     );
@@ -92,8 +96,19 @@ export default function CreateHome() {
   const rate = conn ? imageModel(conn.gemini ? "nano-banana" : conn.openai ? "gpt-image" : "placeholder", conn.models.image).rate : null;
   const videoCost = rate === null ? "" : `About $${(0.03 + 6 * rate).toFixed(2)} for the storyboard and frames.`;
   const imageCost = rate === null ? "" : rate ? `About $${(2 * rate).toFixed(2)} for two versions.` : "Free placeholder versions.";
-  const short = brand?.name ? brand.name.split(/[—|-]/)[0].trim() : "";
   const chosen = ANGLES.find((a) => a.id === angle);
+
+  /** Load the brand that this piece is for: its products, photos, look and voice. */
+  function pickBrand(id: string) {
+    setBrandId(id);
+    api<{ brand: BrandView | null }>(`/api/brand?brand=${id}`).then(
+      (r) => {
+        setBrand(r.brand);
+        setPicked(r.brand?.catalog?.[0]?.id ?? "other");
+      },
+      () => setBrand(null),
+    );
+  }
 
   async function make(kind: "video" | "image") {
     setBusy(kind);
@@ -118,7 +133,8 @@ export default function CreateHome() {
         form.set("product_name", name);
         for (const f of Array.from(photos ?? []).slice(0, 3)) form.append("products", f);
       }
-      const { id } = await api<{ id: string }>("/api/projects", { form: await uploadDirect(form, conn) });
+      if (!brandId) throw new Error("Pick the brand it is for.");
+      const { id } = await api<{ id: string }>(`/api/projects?brand=${brandId}`, { form: await uploadDirect(form, conn) });
       router.push(kind === "video" ? `/v/${id}?auto=frames` : `/v/${id}`);
     } catch (e) {
       setError((e as Error).message);
@@ -130,37 +146,52 @@ export default function CreateHome() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-8">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          {short ? <BrandPicker label={`For ${short}`} /> : <p className="text-sm text-graphite">Welcome</p>}
-          <h1 className="text-3xl font-bold tracking-tight">What are we making today?</h1>
-        </div>
-        {brand?.logo && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={brand.logo} alt="" className="ml-auto h-9 max-w-[9rem] rounded bg-ink/90 object-contain p-1.5" />
-        )}
-      </div>
-
-      {stepsDone < steps.length && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-brand/30 bg-brand/5 px-4 py-3">
-          <p className="text-sm font-semibold">
-            Brand setup {stepsDone} of {steps.length}
-          </p>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {steps.map((s) => (
-              <li key={s.label} className={s.done ? "text-ok" : "text-graphite"}>
-                {s.done ? "✓" : "○"} {s.label}
-              </li>
-            ))}
-          </ul>
-          <Link href="/brand" className="btn btn-go ml-auto">
-            {brand?.name ? "Finish the brand" : "Add my website"}
-          </Link>
-        </div>
-      )}
+      <p className="text-sm text-graphite">Dashboard</p>
+      <h1 className="text-3xl font-bold tracking-tight">What are we making today?</h1>
 
       <section className="mt-7">
-        <h2 className="text-sm font-semibold">1. What is it about?</h2>
+        <h2 className="text-sm font-semibold">1. Which brand?</h2>
+        {brands.length ? (
+          <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Brand">
+            {brands.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                role="radio"
+                aria-checked={brandId === b.id}
+                onClick={() => pickBrand(b.id)}
+                className={`flex items-center gap-2 rounded-full border py-1 pr-3.5 pl-1 text-sm font-medium transition ${brandId === b.id ? "border-brand bg-brand/5" : "border-line bg-sheet hover:border-ink/40"}`}
+              >
+                <BrandLogo src={b.logo} name={b.name || b.website} size={26} />
+                <span className="max-w-[14rem] truncate">{(b.name || b.website).split(/[—|]/)[0].trim()}</span>
+              </button>
+            ))}
+            <Link href="/brands?add=1" className="rounded-full border border-dashed border-ink/25 px-3.5 py-1.5 text-sm text-graphite hover:border-ink/50 hover:text-ink">
+              + Add a brand
+            </Link>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-graphite">
+            No brands yet.{" "}
+            <Link href="/brands?add=1" className="font-medium text-ink underline">
+              Add one
+            </Link>{" "}
+            to make content for it.
+          </p>
+        )}
+        {brand && stepsDone < steps.length && (
+          <p className="mt-2 text-xs text-graphite">
+            This brand is {stepsDone} of {steps.length} set up.{" "}
+            <Link href={`/brands/${brandId}`} className="font-medium text-ink underline">
+              Finish it
+            </Link>{" "}
+            for better results.
+          </p>
+        )}
+      </section>
+
+      <section className="mt-7">
+        <h2 className="text-sm font-semibold">2. What is it about?</h2>
         <ul className="mt-2 grid grid-cols-3 gap-3 sm:grid-cols-5">
           {items.map((c) => (
             <li key={c.id}>
@@ -210,7 +241,7 @@ export default function CreateHome() {
 
       <section className="mt-7">
         <h2 className="text-sm font-semibold">
-          2. The angle <span className="font-normal text-graphite">optional</span>
+          3. The angle <span className="font-normal text-graphite">optional</span>
         </h2>
         <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Angle">
           {ANGLES.map((a) => (
