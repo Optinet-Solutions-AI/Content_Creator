@@ -1,6 +1,6 @@
 /** A small label for options that are shown but not built yet. */
 export function ComingSoon() {
-  return <span className="rounded-sm bg-brand/10 px-1.5 py-px text-[11px] font-semibold whitespace-nowrap text-brand">Coming soon</span>;
+  return <span className="rounded-full bg-table px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-graphite">Coming soon</span>;
 }
 
 /** The "post automatically" switch, shown switched off until posting to the platforms is connected. */

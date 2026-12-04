@@ -68,6 +68,16 @@ export default function ConnectedAccounts() {
     </li>
   );
 
+  // Until the Meta app is set up on the server, users only see that connecting is on the way.
+  if (ready === null) return null;
+  if (!ready)
+    return (
+      <section id="accounts" className="flex scroll-mt-4 items-center gap-3 border-t border-line py-8">
+        <h2 className="text-sm font-medium">Connected accounts</h2>
+        <ComingSoon />
+      </section>
+    );
+
   return (
     <section id="accounts" className="mt-5 scroll-mt-4 border-t border-line pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -78,22 +88,11 @@ export default function ConnectedAccounts() {
             Facebook login.
           </p>
         </div>
-        {ready ? (
-          <a href="/api/social/meta/start" className="btn btn-go">
-            {accounts?.length ? "Connect more" : "Connect Facebook and Instagram"}
-          </a>
-        ) : (
-          <button className="btn btn-plain" disabled title="Needs the Meta app keys on the server">
-            Connect Facebook and Instagram
-          </button>
-        )}
+        <a href="/api/social/meta/start" className="btn btn-go">
+          {accounts?.length ? "Connect more" : "Connect Facebook and Instagram"}
+        </a>
       </div>
 
-      {ready === false && (
-        <p className="mt-3 rounded-md bg-film/20 px-3 py-2 text-sm">
-          Not set up yet. Connecting needs a Meta app: add META_APP_ID and META_APP_SECRET to the server, then this button works.
-        </p>
-      )}
       {connected && !error && <p className="mt-3 rounded-md bg-ok/10 px-3 py-2 text-sm text-ok">Connected {connected} accounts.</p>}
       {error && <p className="mt-3 rounded-md border border-redo/30 bg-redo/10 px-3 py-2 text-sm text-redo">{error}</p>}
 
