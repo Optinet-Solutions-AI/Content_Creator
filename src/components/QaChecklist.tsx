@@ -52,7 +52,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
         id: "h-look",
         todo: "Click Dashboard, then Create.",
         expect:
-          "The Dashboard shows counts, your brands, recent work, this week's posts and spend, with no single brand on it. Create shows What are we making today? with a brand to pick first, then its products as photo tiles, angle buttons, a box, Make a video and Make an image with prices, and your recent work. A Brand setup bar shows only if the brand is incomplete.",
+          "The Dashboard shows counts, your brands, recent work, this week's posts and spend, with no single brand on it. Create shows three cards: Video, Image and Clone an ad. Pick Video: steps for the brand (or No brand), what it is about as photo tiles, and the angle, then a Create video button with the price.",
       },
       {
         id: "h-image",
@@ -72,7 +72,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
       },
       {
         id: "h-video",
-        todo: "Back on Create, pick the brand and a product, click Mood, click Make a video.",
+        todo: "Back on Create, pick Video, the brand and a product, click Mood, click Create video.",
         expect:
           "Planning the video, then a storyboard of 4 to 7 shots, then step 2 Frames opens and every frame is made. When they are done, the one-by-one review opens.",
         cost: "About $0.28",

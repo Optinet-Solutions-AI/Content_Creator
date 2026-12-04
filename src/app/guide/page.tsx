@@ -48,7 +48,7 @@ const TESTS: Test[] = [
       },
       {
         action: <>Type the correct password and click {b("Sign in")}.</>,
-        expect: [<>{b("Dashboard")} opens, asking &ldquo;What are we making today?&rdquo;</>],
+        expect: [<>{b("Dashboard")} opens, with every brand at a glance.</>],
       },
       {
         action: <>Copy the address of the Dashboard. Open a second private window and paste it.</>,

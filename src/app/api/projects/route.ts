@@ -74,7 +74,7 @@ export const POST = route(async ({ store, owner, req, brandId }) => {
   // An image post is stored as an "idea" project with kind "image"; its brief is the idea.
   const isImage = asked === "image";
   // "item" is one thing from the brand's catalog: its name, description and photos come with it.
-  const brandProfile = await getBrand(store, owner, brandId).catch(() => null);
+  const brandProfile = brandId === "none" ? null : await getBrand(store, owner, brandId).catch(() => null);
   const item = brandProfile?.catalog?.find((c) => c.id === text("item")) ?? null;
   const mode = asked === "idea" || isImage ? "idea" : "copy";
 

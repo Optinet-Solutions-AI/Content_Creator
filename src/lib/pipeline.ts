@@ -73,7 +73,7 @@ export async function runBreakdown(store: Store, p: Project): Promise<void> {
         mime: "image/jpeg",
       })),
     );
-    const brand = await getBrand(store, p.owner, p.brand_id).catch(() => null);
+    const brand = p.brand_id ? await getBrand(store, p.owner, p.brand_id).catch(() => null) : null;
     const brief = { product_name: p.product_name, product_notes: p.product_notes, changes: p.changes, idea: p.idea, photos, brand: brandBrief(brand) };
     const source = p.source_path ? await store.readFile(p.source_path) : null;
     const result = source ? await breakdownVideo(source, videoMimeOf(p.source_path!), brief) : await breakdownIdea(brief);
@@ -230,7 +230,7 @@ export async function makeFrame(store: Store, p: Project, s: Scene, redoNote?: s
       model,
       prompt:
         framePrompt(p, s, !editing && Boolean(s.ref_path), products.length, useLogo, editing ? redoNote : undefined) +
-        brandLook(await getBrand(store, p.owner, p.brand_id).catch(() => null), p.kind === "image"),
+        brandLook(p.brand_id ? await getBrand(store, p.owner, p.brand_id).catch(() => null) : null, p.kind === "image"),
       refs,
       label: p.kind === "image" ? `Version ${s.idx + 1}` : `Shot ${s.idx + 1}`,
       cardText: redoNote ? `${s.shot} (${redoNote})` : s.shot,

@@ -12,9 +12,13 @@ interface Ctx<P> {
   brandId: string | null;
 }
 
-/** The brand asked for: ?brand= on the request (editing one brand from the list), else the one chosen in this browser. */
+/**
+ * The brand asked for: ?brand= on the request (editing one brand from the list), else the one chosen in this browser.
+ * "none" means on purpose no brand: work made without one.
+ */
 export function brandCookie(req: Request): string | null {
   const asked = new URL(req.url).searchParams.get("brand");
+  if (asked === "none") return "none";
   if (asked && /^[0-9a-f-]{36}$/.test(asked)) return asked;
   const m = (req.headers.get("cookie") ?? "").match(/(?:^|;\s*)brand=([0-9a-f-]{36})/);
   return m ? m[1] : null;

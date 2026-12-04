@@ -249,17 +249,17 @@ export default function Brands() {
             </div>
             <div>
               <label className="label" htmlFor="nb-site">
-                Website
+                Website <span className="font-normal text-graphite">optional</span>
               </label>
               <input id="nb-site" className="field rounded-xl" inputMode="url" value={website} onChange={(e) => setWebsite(e.target.value)} />
-              <p className="mt-1.5 text-xs text-graphite">Its profile opens next, where reading the website fills in products, colours and voice.</p>
+              <p className="mt-1.5 text-xs text-graphite">With a website, its profile can read products, colours and voice from it. Without one, fill them in by hand or leave them empty.</p>
             </div>
             {error && <p className="text-sm text-redo">{error}</p>}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className="btn rounded-full px-4 text-graphite hover:text-ink" onClick={() => setAdding(false)}>
                 Cancel
               </button>
-              <button className="btn btn-glow px-5" disabled={busy || (!name.trim() && !website.trim())}>
+              <button className="btn btn-glow px-5" disabled={busy || !name.trim()}>
                 {busy ? "Adding" : "Add brand"}
               </button>
             </div>
