@@ -89,7 +89,7 @@ export default function WeekView() {
       {planning && <WeekPlanner weekStart={start} onClose={() => setPlanning(false)} onDone={load} />}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{weekLabel(start)}</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">{weekLabel(start)}</h1>
           <p className="mt-0.5 text-sm text-graphite">
             {start.toLocaleDateString(undefined, { day: "numeric", month: "short" })} to {addDays(start, 6).toLocaleDateString(undefined, { day: "numeric", month: "short" })}.{" "}
             {posts === null

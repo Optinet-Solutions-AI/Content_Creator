@@ -84,7 +84,7 @@ export default function CalendarView() {
     <div className="flex flex-1 flex-col px-5 py-6">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Calendar</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">Calendar</h1>
           <p className="mt-0.5 text-sm text-graphite">
             {posts === null
               ? "Loading"
@@ -144,7 +144,7 @@ export default function CalendarView() {
         </p>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-line bg-sheet">
+      <div className="mt-4 overflow-x-auto border-y border-line">
         <div className="grid min-w-[840px] grid-cols-7">
           {WEEKDAYS.map((w) => (
             <div key={w} className="border-b border-line px-2.5 py-2 text-xs font-medium text-graphite">

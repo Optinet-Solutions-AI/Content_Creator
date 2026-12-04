@@ -69,10 +69,10 @@ export default function ConnectedAccounts() {
   );
 
   return (
-    <section id="accounts" className="mt-5 scroll-mt-4 rounded-lg border border-line bg-sheet p-5">
+    <section id="accounts" className="mt-5 scroll-mt-4 border-t border-line pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold">Connected accounts</h2>
+          <h2 className="text-base font-semibold">Connected accounts</h2>
           <p className="mt-0.5 max-w-md text-xs text-graphite">
             Sign in with Facebook and tick the Pages to use. Each Page, and the Instagram account linked to it, is connected. Do it again to add Pages from another
             Facebook login.

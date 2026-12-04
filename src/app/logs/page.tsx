@@ -87,7 +87,7 @@ export default function LogsPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">Logs</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight">Logs</h1>
       <p className="mt-1 text-sm text-graphite">Everything done in the app, and every call to an AI model with what it cost. Newest first.</p>
 
       <div className="mt-5 flex gap-1 border-b border-line" role="tablist">
@@ -168,7 +168,7 @@ export default function LogsPage() {
           {byDay(activity).map(([d, rows]) => (
             <section key={d} className="mt-6">
               <h2 className="text-sm font-semibold text-graphite">{d}</h2>
-              <ul className="mt-2 divide-y divide-line rounded-md border border-line bg-sheet">
+              <ul className="mt-2 divide-y divide-line border-y border-line">
                 {rows.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2.5 text-sm">
                     <span className="w-16 shrink-0 text-xs text-graphite tabular-nums">{time(a.at)}</span>
@@ -205,7 +205,7 @@ export default function LogsPage() {
           {byDay(jobs).map(([d, rows]) => (
             <section key={d} className="mt-6">
               <h2 className="text-sm font-semibold text-graphite">{d}</h2>
-              <ul className="mt-2 divide-y divide-line rounded-md border border-line bg-sheet">
+              <ul className="mt-2 divide-y divide-line border-y border-line">
                 {rows.map((j) => {
                   const [label, cls] = STATUS[j.status];
                   return (

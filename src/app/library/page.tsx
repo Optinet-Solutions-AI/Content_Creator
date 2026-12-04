@@ -419,7 +419,7 @@ export default function Library() {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Library</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight">Library</h1>
         {rows && rows.length > 0 && (
           <div className="flex flex-wrap gap-3">
             <div>
@@ -549,7 +549,7 @@ export default function Library() {
           <section key={s.id} className={s.title ? `mt-8 ${i ? "border-t border-line pt-6" : ""}` : "mt-2"}>
             {s.title && (
               <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-lg font-bold">{s.title}</h2>
+                <h2 className="text-lg font-semibold">{s.title}</h2>
                 {s.id !== "none" && (
                   <button className="text-sm font-medium text-brand hover:underline" onClick={() => setBrand(s.id)}>
                     Only this brand

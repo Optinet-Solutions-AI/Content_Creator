@@ -58,13 +58,13 @@ function NewCampaign({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <form onSubmit={create} className="space-y-4 rounded-lg border border-line bg-sheet p-5">
-      <h2 className="text-base font-bold">New campaign</h2>
+    <form onSubmit={create} className="space-y-4 border-t border-line pt-6">
+      <h2 className="text-base font-semibold">New campaign</h2>
       <div>
         <label className="label" htmlFor="c-name">
           Name
         </label>
-        <input id="c-name" className="field" placeholder="December flooring sale" value={name} onChange={(e) => setName(e.target.value)} />
+        <input id="c-name" className="field" value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
         <label className="label" htmlFor="c-goal">
@@ -74,7 +74,7 @@ function NewCampaign({ onCreated }: { onCreated: () => void }) {
           id="c-goal"
           rows={2}
           className="field"
-          placeholder="Get showroom visits for the 20% off offer, ends 31 December"
+         
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
         />
@@ -164,7 +164,7 @@ function PlanDialog({ campaign, videos, onClose }: { campaign: CampaignRow; vide
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby="plan-title" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg bg-sheet shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 id="plan-title" className="text-base font-bold">
+          <h2 id="plan-title" className="text-base font-semibold">
             Fill the calendar for {campaign.name}
           </h2>
           <button onClick={onClose} className="text-sm font-medium text-graphite hover:text-ink">
@@ -285,13 +285,13 @@ export default function CampaignsView() {
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-6 lg:grid-cols-[1fr_340px]">
       <section>
-        <h1 className="text-2xl font-bold tracking-tight">Campaigns</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight">Campaigns</h1>
         <p className="mt-1 text-sm text-graphite">A campaign is a stretch of dates with one goal. Fill it with posts from your finished videos, then approve each post on the calendar.</p>
         {error && <p className="mt-4 rounded-md border border-redo/30 bg-redo/10 px-3 py-2 text-sm text-redo">{error}</p>}
         {campaigns?.length === 0 && !error && <p className="mt-6 text-sm text-graphite">No campaigns yet. Create the first one with the form.</p>}
         <ul className="mt-5 space-y-3">
           {campaigns?.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-4 rounded-lg border border-line bg-sheet p-4">
+            <li key={c.id} className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
               <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: c.color }} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{c.name}</p>

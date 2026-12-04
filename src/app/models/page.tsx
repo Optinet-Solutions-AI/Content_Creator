@@ -35,7 +35,7 @@ function KlingLeft() {
   if (data && !data.connected) return null;
   const when = (ms: number) => new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   return (
-    <div className="mt-4 rounded-md border border-line bg-sheet px-4 py-3 text-sm">
+    <div className="mt-4 border-y border-line py-3 text-sm">
       <p className="font-semibold">Kling balance</p>
       {error ? (
         <p className="mt-1 text-redo">{error}</p>
@@ -45,7 +45,7 @@ function KlingLeft() {
         <>
           {data.balance ? (
             <p className="mt-1">
-              <span className="text-xl font-bold">{money(data.balance.amount, data.balance.currency)}</span>
+              <span className="text-xl font-semibold">{money(data.balance.amount, data.balance.currency)}</span>
               <span className="ml-2 text-xs text-graphite">left after the last clip, {when(data.balance.asOf)}</span>
             </p>
           ) : (
@@ -356,7 +356,7 @@ export default function Models() {
     <div className="mx-auto w-full max-w-5xl px-5 py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Models</h1>
+          <h1 className="text-[28px] font-semibold tracking-tight">Models</h1>
           <p className="mt-1 max-w-2xl text-sm text-graphite">
             Edit a model&apos;s price, name or API name, hide the ones you don&apos;t use, or add any model from a connected service. Keys are on{" "}
             <Link href="/keys" className="font-medium text-brand hover:underline">
@@ -381,8 +381,8 @@ export default function Models() {
 
       <KlingLeft />
 
-      <h2 className="mt-8 text-base font-bold">Video</h2>
-      <div className="mt-2 overflow-x-auto rounded-md border border-line bg-sheet">
+      <h2 className="mt-8 text-base font-semibold">Video</h2>
+      <div className="mt-2 overflow-x-auto border-y border-line">
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-graphite">
             <tr>
@@ -423,8 +423,8 @@ export default function Models() {
         </table>
       </div>
 
-      <h2 className="mt-8 text-base font-bold">Images and frames</h2>
-      <div className="mt-2 overflow-x-auto rounded-md border border-line bg-sheet">
+      <h2 className="mt-8 text-base font-semibold">Images and frames</h2>
+      <div className="mt-2 overflow-x-auto border-y border-line">
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-graphite">
             <tr>
@@ -455,13 +455,13 @@ export default function Models() {
         </table>
       </div>
 
-      <h2 className="mt-8 text-base font-bold">Reading a video</h2>
+      <h2 className="mt-8 text-base font-semibold">Reading a video</h2>
       <p className="mt-1 max-w-2xl text-sm text-graphite">
         Breaking a reference video into shots costs about $0.03 a video. With a Google key the model watches the video itself. With only an OpenAI key it
         reads two stills per second, which can miss very fast cuts. With neither, the shot list is a plain even split.
       </p>
 
-      <h2 className="mt-8 text-base font-bold">Storage</h2>
+      <h2 className="mt-8 text-base font-semibold">Storage</h2>
       <p className="mt-1 max-w-2xl text-sm text-graphite">
         {conn?.storage === "supabase"
           ? "Connected to Supabase. Videos and frames are saved to your project."

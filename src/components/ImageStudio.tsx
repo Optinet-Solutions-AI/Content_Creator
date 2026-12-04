@@ -114,7 +114,7 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
       )}
       <div className="flex flex-wrap items-end gap-x-8 gap-y-2 border-b border-line bg-sheet px-5 py-4">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold tracking-tight">{p.title}</h1>
+          <h1 className="truncate text-xl font-semibold tracking-tight">{p.title}</h1>
           <p className="text-xs text-graphite">
             Image post, {shape.label.toLowerCase()}, {scenes.length} {scenes.length === 1 ? "version" : "versions"}, {spent ? `${money(spent)} spent` : "nothing spent yet"}
           </p>
@@ -160,7 +160,7 @@ export default function ImageStudio({ initial, conn }: { initial: ProjectState; 
 
         <aside className="w-full shrink-0 space-y-6 border-t border-line bg-sheet p-5 lg:w-80 lg:border-l lg:border-t-0">
           <div className="space-y-2.5">
-            <h2 className="text-base font-bold">{p.final_path ? "Your image" : "Pick the one to use"}</h2>
+            <h2 className="text-base font-semibold">{p.final_path ? "Your image" : "Pick the one to use"}</h2>
             {p.final_path ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -273,12 +273,12 @@ function Version({
   const [note, setNote] = useState("");
   const src = file(s.frame_path);
   return (
-    <li className={`rounded-lg bg-sheet p-3 ring-1 ${picked ? "ring-2 ring-ok" : "ring-line"}`}>
+    <li>
       <div className="mb-2 flex items-center justify-between text-xs font-medium text-graphite">
         <span>Version {s.idx + 1}</span>
-        {picked && <span className="rounded-sm bg-ok px-1.5 py-0.5 font-semibold text-white">Picked</span>}
+        {picked && <span className="font-medium text-ok">Picked</span>}
       </div>
-      <div className={`relative ${shapeCls} w-full overflow-hidden rounded-md bg-[#0c141b]`}>
+      <div className={`relative ${shapeCls} w-full overflow-hidden rounded-md bg-[#0c141b] ${picked ? "ring-2 ring-ok ring-offset-2" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {src && <img src={src} alt={`Version ${s.idx + 1}`} className={`h-full w-full object-cover ${making ? "opacity-30" : ""}`} />}
         {making && <div className="developing absolute inset-0 grid place-items-center text-sm font-medium text-white">Making the image</div>}
@@ -287,7 +287,7 @@ function Version({
         )}
       </div>
       <div className="mt-3 space-y-2">
-        <button className={`btn w-full ${picked ? "border border-ok bg-ok/10 text-ok" : "btn-go"}`} disabled={!src || making || picked} onClick={onPick}>
+        <button className={`btn w-full ${picked ? "text-ok" : "btn-plain"}`} disabled={!src || making || picked} onClick={onPick}>
           {picked ? "This is the one" : "Use this one"}
         </button>
         <form
@@ -300,7 +300,7 @@ function Version({
           <label className="label" htmlFor={`note-${s.id}`}>
             What to change
           </label>
-          <textarea id={`note-${s.id}`} rows={2} className="field" placeholder="Make the price bigger" value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea id={`note-${s.id}`} rows={2} className="field" value={note} onChange={(e) => setNote(e.target.value)} />
           <button className="btn btn-plain w-full" disabled={making}>
             {src ? (note.trim() ? `Change it, ${price}` : `Try a new one, ${price}`) : `Make it, ${price}`}
           </button>

@@ -17,14 +17,14 @@ const GROUPS: { title: string; checks: Check[] }[] = [
     checks: [
       {
         id: "b-read",
-        todo: "Brand: type the business website and click Read my website.",
+        todo: "Brand: type the business website and click Read website.",
         expect:
           "Within about a minute a green line says how many things you sell were found. The header logo and up to four colours fill in. What you sell shows each product or service with a photo from the site.",
         cost: "About $0.01",
       },
       {
         id: "b-voice",
-        todo: "Look at How you speak and Where you compete.",
+        todo: "Look at Voice and Competition.",
         expect: "Words and phrases you like and What makes you different are filled from the site. The completeness bar at the top went up.",
       },
       {
@@ -39,7 +39,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
       },
       {
         id: "b-newsite",
-        todo: "Type a different website and click Read my website.",
+        todo: "Type a different website and click Read website.",
         expect: "The message says New website, so the brand was replaced. Name, products, colours and logo all change to the new business.",
         cost: "About $0.01",
       },
@@ -123,7 +123,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
     checks: [
       {
         id: "m-add",
-        todo: "Setup > Brands: Add a brand with a name and website, then Read my website on the Brand page that opens.",
+        todo: "Brands: Add a brand with a name and website, then Read website on the Brand page that opens.",
         expect: "The side menu says Working on with the new brand. Brand fills in from its website. Home shows its products.",
         cost: "About $0.01",
       },
@@ -221,7 +221,7 @@ export default function QaChecklist() {
   return (
     <section id="qa" className="scroll-mt-4 space-y-4 rounded-lg border border-brand/30 bg-sheet p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-bold tracking-tight">QA checklist</h2>
+        <h2 className="text-xl font-semibold tracking-tight">QA checklist</h2>
         <p className="text-sm text-graphite">
           {count} of {all.length} done
           {count > 0 && (
@@ -240,7 +240,7 @@ export default function QaChecklist() {
       </p>
       {GROUPS.map((g) => (
         <div key={g.title}>
-          <h3 className="mt-2 text-base font-bold">{g.title}</h3>
+          <h3 className="mt-2 text-base font-semibold">{g.title}</h3>
           <ul className="mt-2 divide-y divide-line rounded-md border border-line">
             {g.checks.map((c) => (
               <li key={c.id}>

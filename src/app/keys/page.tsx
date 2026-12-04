@@ -191,7 +191,7 @@ export default function KeysPage() {
   const other = SOURCES.find((s) => s.multiple)!;
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-8">
-      <h1 className="text-2xl font-bold tracking-tight">API keys</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight">API keys</h1>
       <p className="mt-1 max-w-2xl text-sm text-graphite">
         Each AI service is paid directly, with its own key. Add a key here and it is used straight away; the models it unlocks show on{" "}
         <Link href="/models" className="font-medium text-brand hover:underline">
@@ -204,14 +204,14 @@ export default function KeysPage() {
 
       {data && (
         <>
-          <ul className="mt-6 divide-y divide-line rounded-lg border border-line bg-sheet">
+          <ul className="mt-6 divide-y divide-line border-y border-line">
             {SOURCES.filter((s) => !s.multiple).map((info) => row(info, data.sources.find((s) => s.provider === info.type)))}
           </ul>
 
-          <h2 className="mt-8 text-base font-bold">Other services</h2>
+          <h2 className="mt-8 text-base font-semibold">Other services</h2>
           <p className="mt-1 max-w-2xl text-sm text-graphite">{other.help}</p>
           {data.sources.some((s) => s.provider === other.type) && (
-            <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-sheet">
+            <ul className="mt-3 divide-y divide-line border-y border-line">
               {data.sources
                 .filter((s) => s.provider === other.type)
                 .map((s) => row(other, s))}

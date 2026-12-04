@@ -12,8 +12,10 @@ interface Ctx<P> {
   brandId: string | null;
 }
 
-/** The brand chosen in this browser. */
+/** The brand asked for: ?brand= on the request (editing one brand from the list), else the one chosen in this browser. */
 export function brandCookie(req: Request): string | null {
+  const asked = new URL(req.url).searchParams.get("brand");
+  if (asked && /^[0-9a-f-]{36}$/.test(asked)) return asked;
   const m = (req.headers.get("cookie") ?? "").match(/(?:^|;\s*)brand=([0-9a-f-]{36})/);
   return m ? m[1] : null;
 }

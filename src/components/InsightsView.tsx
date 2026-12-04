@@ -13,9 +13,9 @@ const shortDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateStrin
 
 function Tile({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="rounded-lg border border-line bg-sheet p-4">
+    <div className="border-t border-line pt-5">
       <p className="text-xs font-medium text-graphite">{label}</p>
-      <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
+      <p className="mt-1 text-[28px] font-semibold tracking-tight">{value}</p>
       {detail && <p className="mt-0.5 text-xs text-graphite">{detail}</p>}
     </div>
   );
@@ -93,7 +93,7 @@ function SpendChart({ daily }: { daily: Insights["daily"] }) {
 
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-sheet">
+    <div className="overflow-x-auto border-y border-line">
       <table className="w-full text-sm">
         <thead>
           <tr>
@@ -147,7 +147,7 @@ export default function InsightsView() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-5 py-6">
-      <h1 className="text-2xl font-bold tracking-tight">Insights</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight">Insights</h1>
       <div className="mt-4 flex gap-1 border-b border-line" role="tablist">
         {tabs.map(([t, label]) => (
           <button
@@ -171,7 +171,7 @@ export default function InsightsView() {
             <Tile label="Spent in total" value={usd(data.spentAll)} />
             <Tile label="Videos finished" value={`${data.videos.finished} of ${data.videos.started}`} detail="started" />
           </div>
-          <section className="rounded-lg border border-line bg-sheet p-4">
+          <section className="border-t border-line pt-5">
             <h2 className="text-sm font-bold">Spend per day, last 30 days</h2>
             <div className="mt-3">
               <SpendChart daily={data.daily} />
@@ -228,7 +228,7 @@ export default function InsightsView() {
           ) : activity.length === 0 ? (
             <p className="text-sm text-graphite">Nothing recorded yet. Starting a video, adding posts and approving them all show up here.</p>
           ) : (
-            <ol className="divide-y divide-line rounded-lg border border-line bg-sheet">
+            <ol className="divide-y divide-line border-y border-line">
               {activity.map((a) => (
                 <li key={a.id} className="flex gap-4 px-4 py-2.5 text-sm">
                   <span className="w-40 shrink-0 text-xs text-graphite">

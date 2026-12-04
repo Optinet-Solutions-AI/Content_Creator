@@ -111,7 +111,7 @@ export default function WeekPlanner({ weekStart, onClose, onDone }: { weekStart:
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby="plan-title" onClick={running ? undefined : onClose}>
       <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-lg bg-sheet shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 id="plan-title" className="text-base font-bold">
+          <h2 id="plan-title" className="text-base font-semibold">
             Plan the week of {weekStart.toLocaleDateString(undefined, { day: "numeric", month: "long" })}
           </h2>
           {!running && (

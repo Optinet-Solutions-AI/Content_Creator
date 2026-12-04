@@ -205,7 +205,7 @@ export default function Studio() {
       )}
       <div className="flex flex-wrap items-end gap-x-8 gap-y-3 border-b border-line bg-sheet px-5 py-4">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold tracking-tight">{p.title}</h1>
+          <h1 className="truncate text-xl font-semibold tracking-tight">{p.title}</h1>
           <p className="text-xs text-graphite">
             {scenes.length} shots, {totalSeconds}s, {spent("analysis", "frame", "draft", "final", "join") ? `${money(spent("analysis", "frame", "draft", "final", "join"))} spent` : "nothing spent yet"}
           </p>
@@ -329,7 +329,7 @@ export default function Studio() {
                   key={`name-${p.product_name}`}
                   className="field"
                   defaultValue={p.product_name}
-                  placeholder="Name it, so shots can refer to it"
+                 
                   onBlur={(e) => e.target.value !== p.product_name && patchProject({ product_name: e.target.value }).catch(() => {})}
                 />
               </div>
@@ -343,7 +343,7 @@ export default function Studio() {
                   rows={3}
                   className="field"
                   defaultValue={p.product_notes}
-                  placeholder="Floor length, loose sleeves, mustard cotton"
+                 
                   onBlur={(e) => e.target.value !== p.product_notes && patchProject({ product_notes: e.target.value }).catch(() => {})}
                 />
                 <p className="mt-1 text-xs text-graphite">This goes into every frame. Correct it if a detail is wrong or missing.</p>
@@ -532,7 +532,7 @@ export default function Studio() {
 function Step({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2.5">
-      <h2 className="text-base font-bold">{title}</h2>
+      <h2 className="text-base font-semibold">{title}</h2>
       <p className="text-sm text-graphite">{body}</p>
       {children}
     </div>
@@ -617,19 +617,19 @@ function ShotFields({ scene: s, save, remove }: { scene: Scene; save: (patch: Pa
         <label className="label" htmlFor={`shot-${s.id}`}>
           Your version shows
         </label>
-        <textarea id={`shot-${s.id}`} rows={5} className="field" placeholder="What is in the picture" {...text("shot")} />
+        <textarea id={`shot-${s.id}`} rows={5} className="field" {...text("shot")} />
       </div>
       <div>
         <label className="label" htmlFor={`motion-${s.id}`}>
           How it moves
         </label>
-        <input id={`motion-${s.id}`} className="field" placeholder="Slow push-in" {...text("motion")} />
+        <input id={`motion-${s.id}`} className="field" {...text("motion")} />
       </div>
       <div>
         <label className="label" htmlFor={`text-${s.id}`}>
           Text on screen
         </label>
-        <input id={`text-${s.id}`} className="field" placeholder="None" {...text("on_screen_text")} />
+        <input id={`text-${s.id}`} className="field" {...text("on_screen_text")} />
       </div>
       <div className="flex items-end gap-2">
         <div className="w-20">
@@ -694,7 +694,7 @@ function FrameControls({
         <label className="label" htmlFor={`note-${s.id}`}>
           What to change
         </label>
-        <textarea id={`note-${s.id}`} rows={2} className="field" placeholder="Dress down to the ground" value={note} onChange={(e) => setNote(e.target.value)} />
+        <textarea id={`note-${s.id}`} rows={2} className="field" value={note} onChange={(e) => setNote(e.target.value)} />
         <button className="btn btn-plain w-full" disabled={making}>
           {s.frame_path ? (note.trim() ? `Change the frame, ${price}` : `Try a new frame, ${price}`) : `Make the frame, ${price}`}
         </button>

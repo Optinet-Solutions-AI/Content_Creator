@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Suspense } from "react";
 import ConnectedAccounts from "./ConnectedAccounts";
+import BrandLogo from "./BrandLogo";
+import { switchBrand } from "./Sidebar";
 import { api } from "@/lib/api";
 import type { Brand, CatalogItem } from "@/lib/types";
 
@@ -74,29 +76,6 @@ const ABOUT: [TextKey, string, string, boolean][] = [
   ["industry", "Industry", "Hospitality", false],
 ];
 
-/** True when an image's visible pixels are mostly light, so it needs a dark background to be seen. */
-function isLight(img: HTMLImageElement): boolean {
-  try {
-    const c = document.createElement("canvas");
-    c.width = 48;
-    c.height = 48;
-    const ctx = c.getContext("2d");
-    if (!ctx) return false;
-    ctx.drawImage(img, 0, 0, 48, 48);
-    const d = ctx.getImageData(0, 0, 48, 48).data;
-    let sum = 0;
-    let n = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] < 100) continue;
-      sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
-      n++;
-    }
-    return n > 0 && sum / n > 200;
-  } catch {
-    return false;
-  }
-}
-
 /** True when two addresses are the same site, ignoring https, www and a trailing slash; null if either is empty. */
 function sameSite(a: string, b: string): boolean | null {
   const host = (u: string) => u.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
@@ -104,19 +83,35 @@ function sameSite(a: string, b: string): boolean | null {
   return host(a) === host(b);
 }
 
-/** The brand profile: read from the website, corrected by hand, used by every caption and quality check. */
-export default function BrandView() {
+/** One part of the profile: its name on the left, its content on the right. Stacks on phones. */
+function Part({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-x-10 gap-y-3 border-t border-line py-8 md:grid-cols-[200px_1fr]">
+      <div>
+        <h2 className="text-sm font-medium">{title}</h2>
+        {hint && <p className="mt-1 text-xs leading-relaxed text-graphite">{hint}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * A brand's profile: read from its website, corrected by hand, used by every video, image and caption made for it.
+ * With brandId it edits that brand (opened from the Brands list); without, the brand in use.
+ */
+export default function BrandView({ brandId }: { brandId?: string }) {
   const [form, setForm] = useState<Form>(EMPTY);
   const [saved, setSaved] = useState<BrandWithLogo | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [inUse, setInUse] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
-  // A light logo (often white, for use over photos) is shown on a dark background, and a dark one on light.
-  const [lightLogo, setLightLogo] = useState(false);
   const [error, setError] = useState("");
+  const q = brandId ? `?brand=${brandId}` : "";
 
   useEffect(() => {
-    api<{ brand: BrandWithLogo | null }>("/api/brand").then(
+    api<{ brand: BrandWithLogo | null }>(`/api/brand${q}`).then(
       ({ brand }) => {
         if (brand) {
           setSaved(brand);
@@ -129,13 +124,14 @@ export default function BrandView() {
         setLoaded(true);
       },
     );
-  }, []);
+    api<{ current: string | null }>("/api/brands").then((d) => setInUse(d.current), () => {});
+  }, [q]);
 
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const dirty = saved ? (Object.keys(EMPTY) as (keyof Form)[]).some((k) => JSON.stringify(form[k]) !== JSON.stringify(saved[k] ?? EMPTY[k])) : JSON.stringify(form) !== JSON.stringify(EMPTY);
 
   async function save(next: Form = form) {
-    const { brand } = await api<{ brand: BrandWithLogo }>("/api/brand", { method: "PUT", json: next });
+    const { brand } = await api<{ brand: BrandWithLogo }>(`/api/brand${q}`, { method: "PUT", json: next });
     setSaved(brand);
   }
 
@@ -154,9 +150,10 @@ export default function BrandView() {
 
   const readSite = () =>
     run("Reading", async () => {
-      const { logo, logo_source, catalog, ...facts } = await api<Partial<Form> & { logo: string | null; logo_source: string | null; catalog: CatalogItem[] }>("/api/brand/read", {
-        json: { url: form.website },
-      });
+      const { logo, logo_source, catalog, ...facts } = await api<Partial<Form> & { logo: string | null; logo_source: string | null; catalog: CatalogItem[] }>(
+        `/api/brand/read${q}`,
+        { json: { url: form.website } },
+      );
       // A different website is a different business: everything is replaced by what that site says.
       // Reading the same website again only fills what is empty, so anything typed by hand is kept.
       const newSite = sameSite(saved?.website ?? "", form.website) === false;
@@ -173,103 +170,161 @@ export default function BrandView() {
       }
       setForm(next);
       await save(next);
-      const itemsNote = catalog.length ? ` Found ${catalog.length} things you sell, with ${catalog.reduce((n, c) => n + c.images.length, 0)} photos.` : "";
+      const itemsNote = catalog.length ? ` Found ${catalog.length} products, with ${catalog.reduce((n, c) => n + c.images.length, 0)} photos.` : "";
       const logoNote = logo
         ? logo_source === "wordmark"
-          ? " No logo could be found on the site, so a simple text logo was made from its name; upload your real logo to replace it."
-          : " The logo was cut out of your website's header, as it appears there."
+          ? " No logo was found, so a text logo was made from the name; upload the real one to replace it."
+          : " The logo was taken from the website's header."
         : "";
       setNote(
         (newSite
-          ? `New website, so the brand was replaced: ${filled} fields filled from it and saved.`
+          ? `New website, so the brand was replaced: ${filled} fields filled and saved.`
           : filled
-            ? `Filled ${filled} fields from the website and saved. Anything you had typed was kept.`
-            : "The website added nothing new to the text fields.") + itemsNote + logoNote,
+            ? `Filled ${filled} fields and saved. Anything typed by hand was kept.`
+            : "Nothing new to fill in.") + itemsNote + logoNote,
       );
     });
 
-  if (!loaded) return <p className="px-5 py-8 text-sm text-graphite">Opening the brand</p>;
+  if (!loaded) return <p className="px-8 py-10 text-sm text-graphite">Opening the brand</p>;
+
+  const { score, missing } = completeness(form, saved);
+  const id = saved?.id ?? brandId;
+  const using = Boolean(id && inUse === id);
+  const field = (k: TextKey, label: string, wide = false, hint?: string) => (
+    <div key={k} className={wide ? "sm:col-span-2" : ""}>
+      <label className="label" htmlFor={`b-${k}`}>
+        {label}
+      </label>
+      {wide ? (
+        <textarea id={`b-${k}`} rows={2} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+      ) : (
+        <input id={`b-${k}`} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
+      )}
+      {hint && <p className="mt-1.5 text-xs text-graphite">{hint}</p>}
+    </div>
+  );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 py-6">
-      <h1 className="text-2xl font-bold tracking-tight">Brand</h1>
-      <p className="mt-1 text-sm text-graphite">Read your website, check what it found, save, and start creating. Every video, image and caption uses this profile.</p>
-      {(() => {
-        const { score, missing } = completeness(form, saved);
-        return (
-          <div className="mt-4 rounded-lg border border-line bg-sheet px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="text-sm font-semibold">Brand {score}% complete</p>
-              {missing.length > 0 && <p className="truncate text-xs text-graphite">Add {missing.slice(0, 3).join(", ")}</p>}
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-table" role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100} aria-label="Brand complete">
-              <div className={`h-full rounded-full ${score >= 80 ? "bg-ok" : "bg-brand"}`} style={{ width: `${score}%` }} />
-            </div>
-          </div>
-        );
-      })()}
+    <div className="mx-auto w-full max-w-4xl px-6 pt-8 md:px-10">
+      <Link href="/brands" className="text-sm text-graphite hover:text-ink">
+        Brands
+      </Link>
 
-      <section className="mt-6 rounded-lg border border-line bg-sheet p-5">
-        <label className="label" htmlFor="b-website">
-          Website
-        </label>
+      <header className="mt-6 flex flex-wrap items-center gap-5 pb-8">
+        <BrandLogo src={saved?.logo ?? null} name={form.name} size={64} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[28px] font-semibold tracking-tight">{form.name || "New brand"}</h1>
+          <p className="mt-0.5 truncate text-sm text-graphite">{form.website.replace(/^https?:\/\//, "").replace(/\/$/, "") || "No website yet"}</p>
+        </div>
+        {saved &&
+          (using ? (
+            <span className="text-sm text-graphite">In use</span>
+          ) : (
+            <button className="btn btn-plain" onClick={() => switchBrand(saved.id)}>
+              Use this brand
+            </button>
+          ))}
+      </header>
+
+      <div className="flex items-center gap-4 pb-8">
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-table" role="progressbar" aria-valuenow={score} aria-valuemin={0} aria-valuemax={100} aria-label="Brand complete">
+          <div className="h-full rounded-full bg-ink" style={{ width: `${score}%` }} />
+        </div>
+        <p className="shrink-0 text-xs text-graphite">
+          {score}% complete{missing.length > 0 && `. Add ${missing.slice(0, 2).join(" and ")}`}
+        </p>
+      </div>
+
+      <Part title="Website" hint="Reading it fills in everything below. About $0.01.">
         <div className="flex gap-2">
-          <input id="b-website" className="field" value={form.website} onChange={(e) => set({ website: e.target.value })} />
+          <label className="sr-only" htmlFor="b-website">
+            Website
+          </label>
+          <input id="b-website" className="field" inputMode="url" value={form.website} onChange={(e) => set({ website: e.target.value })} />
           <button className="btn btn-go shrink-0" disabled={!form.website.trim() || Boolean(busy)} onClick={readSite}>
-            {busy === "Reading" ? "Reading the website" : "Read my website, about $0.01"}
+            {busy === "Reading" ? "Reading" : "Read website"}
           </button>
         </div>
-        <p className="mt-1.5 text-xs text-graphite">No website? Leave it empty and fill in the details below, with your Instagram or Facebook page.</p>
-        {note && <p className="mt-3 rounded-md bg-ok/10 px-3 py-2 text-sm text-ok">{note}</p>}
-      </section>
+        <p className="mt-1.5 text-xs text-graphite">No website? Fill in the details below by hand.</p>
+        {note && <p className="mt-3 text-sm text-ok">{note}</p>}
+      </Part>
 
-      <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-        <h2 className="text-base font-bold">Colours and logo</h2>
-        <p className="mt-0.5 text-xs text-graphite">Read from your website. Change any colour or upload a different logo. Both are used in every video and image.</p>
-        <div className="mt-3 grid gap-5 sm:grid-cols-[1fr_200px]">
+      <Part title="Products" hint="Found on the website. Videos and images are made about these.">
+        {saved?.catalog?.length ? (
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+            {saved.catalog.map((c) => (
+              <li key={c.id} className="group relative">
+                <div className="aspect-square overflow-hidden rounded-md bg-table">
+                  {c.images[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={`/api/files/${c.images[0]}`} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="grid h-full place-items-center text-xs text-graphite">No photo</div>
+                  )}
+                </div>
+                <p className="mt-2 truncate text-sm" title={c.description}>
+                  {c.name}
+                </p>
+                <button
+                  className="absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full bg-sheet/90 text-sm text-ink opacity-0 shadow-sm group-hover:opacity-100 focus:opacity-100"
+                  aria-label={`Remove ${c.name}`}
+                  onClick={() =>
+                    run("Saving", async () => {
+                      const { brand } = await api<{ brand: BrandWithLogo }>(`/api/brand${q}`, { method: "PUT", json: { catalog: saved.catalog!.filter((x) => x.id !== c.id) } });
+                      setSaved(brand);
+                    })
+                  }
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-graphite">None yet. Read the website to find them.</p>
+        )}
+      </Part>
+
+      <Part title="Look" hint="Used in every video and image.">
+        <div className="grid gap-8 sm:grid-cols-[1fr_180px]">
           <div>
-            <p className="label">Brand colours</p>
-            <div className="flex flex-wrap items-center gap-2">
+            <p className="label">Colours</p>
+            <div className="flex flex-wrap items-center gap-3">
               {form.colors.map((c, i) => (
-                <div key={i} className="flex items-center gap-1.5 rounded-md border border-line py-1 pr-1 pl-1.5">
-                  <input
-                    type="color"
-                    value={c}
-                    onChange={(e) => set({ colors: form.colors.map((x, j) => (j === i ? e.target.value : x)) })}
-                    className="h-6 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
-                    aria-label={`Colour ${i + 1}`}
-                  />
-                  <span className="font-mono text-xs">{c}</span>
-                  <button className="px-1 text-sm text-graphite hover:text-redo" aria-label={`Remove ${c}`} onClick={() => set({ colors: form.colors.filter((_, j) => j !== i) })}>
+                <div key={i} className="group relative">
+                  <label className="block h-10 w-10 cursor-pointer rounded-full ring-1 ring-line" style={{ background: c }} title={c}>
+                    <input
+                      type="color"
+                      value={c}
+                      onChange={(e) => set({ colors: form.colors.map((x, j) => (j === i ? e.target.value : x)) })}
+                      className="sr-only"
+                      aria-label={`Colour ${i + 1}, ${c}`}
+                    />
+                  </label>
+                  <button
+                    className="absolute -top-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-ink text-[10px] text-white opacity-0 group-hover:opacity-100 focus:opacity-100"
+                    aria-label={`Remove ${c}`}
+                    onClick={() => set({ colors: form.colors.filter((_, j) => j !== i) })}
+                  >
                     ×
                   </button>
                 </div>
               ))}
               {form.colors.length < 8 && (
-                <button className="btn btn-plain px-2.5 py-1" onClick={() => set({ colors: [...form.colors, "#3b5bdb"] })}>
-                  Add colour
+                <button
+                  className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-ink/25 text-lg text-graphite hover:border-ink/50 hover:text-ink"
+                  aria-label="Add a colour"
+                  onClick={() => set({ colors: [...form.colors, "#888888"] })}
+                >
+                  +
                 </button>
               )}
             </div>
+            <p className="mt-2 text-xs text-graphite">Click a colour to change it.</p>
           </div>
           <div>
             <p className="label">Logo</p>
-            <div
-              className={`grid h-20 place-items-center rounded-md border border-line ${lightLogo ? "bg-[#2b3036]" : "bg-table"}`}
-            >
-              {saved?.logo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={saved.logo}
-                  alt="Your logo"
-                  className="max-h-16 max-w-[180px] object-contain"
-                  onLoad={(e) => setLightLogo(isLight(e.currentTarget))}
-                />
-              ) : (
-                <span className="text-xs text-graphite">No logo yet</span>
-              )}
-            </div>
-            <label className="btn btn-plain mt-2 w-full cursor-pointer">
+            <label className="btn btn-plain w-full cursor-pointer">
               {busy === "Uploading" ? "Uploading" : saved?.logo ? "Change logo" : "Upload logo"}
               <input
                 type="file"
@@ -284,112 +339,33 @@ export default function BrandView() {
                     if (!saved) await save();
                     const fd = new FormData();
                     fd.set("logo", file);
-                    const { brand } = await api<{ brand: BrandWithLogo }>("/api/brand/logo", { form: fd });
+                    const { brand } = await api<{ brand: BrandWithLogo }>(`/api/brand/logo${q}`, { form: fd });
                     setSaved(brand);
                   });
                 }}
               />
             </label>
-            <p className="mt-1 text-xs text-graphite">Placed in the corner of every finished video, unless you add a different one when creating it.</p>
+            <p className="mt-1.5 text-xs text-graphite">Placed in the corner of every finished video.</p>
           </div>
         </div>
-      </section>
+      </Part>
 
+      <Part title="About">
+        <div className="grid gap-4 sm:grid-cols-2">{ABOUT.map(([k, label, , wide]) => field(k, label, wide))}</div>
+      </Part>
 
+      <Part title="Voice" hint="How the captions and on-screen text sound.">
+        <div className="grid gap-4 sm:grid-cols-2">{VOICE.map(([k, label, hint]) => field(k, label, true, hint))}</div>
+      </Part>
 
-      {saved?.catalog && saved.catalog.length > 0 && (
-        <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-          <h2 className="text-base font-bold">What you sell</h2>
-          <p className="mt-0.5 text-xs text-graphite">Found on your website, with its photos. Videos and images are made about these. Remove any that are wrong.</p>
-          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {saved.catalog.map((c) => (
-              <li key={c.id} className="group relative">
-                <div className="aspect-square overflow-hidden rounded-md bg-table">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {c.images[0] ? <img src={`/api/files/${c.images[0]}`} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center px-2 text-center text-xs text-graphite">No photo</div>}
-                </div>
-                <p className="mt-1 truncate text-sm font-medium" title={c.description}>
-                  {c.name}
-                </p>
-                <p className="text-xs text-graphite">{c.images.length} {c.images.length === 1 ? "photo" : "photos"}</p>
-                <button
-                  className="absolute top-1 right-1 rounded bg-ink/70 px-1.5 text-sm text-white opacity-0 group-hover:opacity-100 focus:opacity-100"
-                  aria-label={`Remove ${c.name}`}
-                  onClick={() =>
-                    run("Saving", async () => {
-                      const { brand } = await api<{ brand: BrandWithLogo }>("/api/brand", { method: "PUT", json: { catalog: saved.catalog!.filter((x) => x.id !== c.id) } });
-                      setSaved(brand);
-                    })
-                  }
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="mt-5 rounded-lg border border-line bg-sheet p-5">
-        <h2 className="text-base font-bold">About the business</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {ABOUT.map(([k, label, , wide]) => (
-            <div key={k} className={wide ? "sm:col-span-2" : ""}>
-              <label className="label" htmlFor={`b-${k}`}>
-                {label}
-              </label>
-              {wide ? (
-                <textarea id={`b-${k}`} rows={2} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-              ) : (
-                <input id={`b-${k}`} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {(
-        [
-          ["How you speak", VOICE],
-          ["Where you compete", COMPETE],
-        ] as [string, [TextKey, string, string][]][]
-      ).map(([title, fields]) => (
-        <section key={title} className="mt-5 rounded-lg border border-line bg-sheet p-5">
-          <h2 className="text-base font-bold">{title}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {fields.map(([k, label, hint]) => (
-              <div key={k}>
-                <label className="label" htmlFor={`b-${k}`}>
-                  {label}
-                </label>
-                <textarea id={`b-${k}`} rows={2} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-                <p className="mt-1 text-xs text-graphite">{hint}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
-
-
-      {error && <p className="mt-4 rounded-md border border-redo/30 bg-redo/10 px-3 py-2 text-sm text-redo">{error}</p>}
+      <Part title="Competition">
+        <div className="grid gap-4 sm:grid-cols-2">{COMPETE.map(([k, label, hint]) => field(k, label, true, hint))}</div>
+      </Part>
 
       {saved && (
-        <details className="mt-5 rounded-lg border border-line bg-sheet p-5" open={SOCIAL.some(([k]) => Boolean(form[k]))}>
-          <summary className="cursor-pointer text-base font-bold">
-            Social profiles <span className="text-sm font-normal text-graphite">optional</span>
-          </summary>
-          <p className="mt-1 text-xs text-graphite">Add them any time. Ones linked from your website are filled in for you; check they are yours.</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {SOCIAL.map(([k, label]) => (
-              <div key={k}>
-                <label className="label" htmlFor={`b-${k}`}>
-                  {label}
-                </label>
-                <input id={`b-${k}`} className="field" value={form[k]} onChange={(e) => set({ [k]: e.target.value })} />
-              </div>
-            ))}
-          </div>
-        </details>
+        <Part title="Social profiles" hint="Optional.">
+          <div className="grid gap-4 sm:grid-cols-2">{SOCIAL.map(([k, label]) => field(k, label))}</div>
+        </Part>
       )}
 
       {saved && (
@@ -398,12 +374,14 @@ export default function BrandView() {
         </Suspense>
       )}
 
-      <div className="sticky bottom-0 mt-5 flex items-center gap-3 border-t border-line bg-table/95 py-3 backdrop-blur">
+      {error && <p className="mt-4 text-sm text-redo">{error}</p>}
+
+      <div className="sticky bottom-0 mt-8 flex items-center gap-3 border-t border-line bg-sheet/95 py-4 backdrop-blur">
         <span className="text-xs text-graphite">{dirty ? "Unsaved changes" : saved ? `Saved ${new Date(saved.updated_at).toLocaleString()}` : "Not saved yet"}</span>
         <div className="ml-auto flex gap-2">
           {(dirty || !saved) && (
             <button className="btn btn-go" disabled={!form.name.trim() || Boolean(busy)} onClick={() => run("Saving", () => save())}>
-              {busy === "Saving" ? "Saving" : "Save brand"}
+              {busy === "Saving" ? "Saving" : "Save"}
             </button>
           )}
           {saved && !dirty && (

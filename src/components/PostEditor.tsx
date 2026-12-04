@@ -91,7 +91,7 @@ export default function PostEditor({
     <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" role="dialog" aria-modal="true" aria-labelledby="post-title" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-sheet shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 id="post-title" className="text-base font-bold">
+          <h2 id="post-title" className="text-base font-semibold">
             {d.id ? "Edit post" : "New post"}
           </h2>
           <button onClick={onClose} className="text-sm font-medium text-graphite hover:text-ink">
@@ -192,7 +192,7 @@ export default function PostEditor({
               </div>
               <textarea id="post-caption" rows={6} className="field" value={d.caption} onChange={(e) => set({ caption: e.target.value })} />
               <div className="mt-2 flex gap-2">
-                <input className="field" placeholder="Optional note for the AI, e.g. mention free delivery" value={note} onChange={(e) => setNote(e.target.value)} />
+                <input className="field" value={note} onChange={(e) => setNote(e.target.value)} />
                 <button
                   type="button"
                   className="btn btn-plain shrink-0"

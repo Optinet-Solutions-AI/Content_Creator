@@ -40,7 +40,7 @@ export default function Login() {
 
   return (
     <form onSubmit={signIn} className="mx-auto w-full max-w-sm space-y-4 px-5 py-12">
-      <h1 className="text-2xl font-bold tracking-tight">Sign in</h1>
+      <h1 className="text-[28px] font-semibold tracking-tight">Sign in</h1>
       <div>
         <label className="label" htmlFor="email">
           Email

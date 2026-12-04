@@ -190,7 +190,7 @@ export default function CreateHome() {
         </ul>
 
         {picked === "other" && (
-          <div ref={other} className="mt-3 grid gap-3 rounded-lg border border-line bg-sheet p-4 sm:grid-cols-2">
+          <div ref={other} className="mt-3 grid gap-3 border-t border-line pt-5 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="product_name">
                 What is it?
@@ -259,7 +259,7 @@ export default function CreateHome() {
 
       <details ref={more} className="mt-6 text-sm">
         <summary className="cursor-pointer font-medium text-graphite">More options</summary>
-        <div className="mt-3 grid gap-4 rounded-lg border border-line bg-sheet p-4 sm:grid-cols-2">
+        <div className="mt-3 grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="source">
               Copy an ad video

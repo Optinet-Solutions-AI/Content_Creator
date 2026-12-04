@@ -62,7 +62,7 @@ const TESTS: Test[] = [
     cost: "About $0.01 to read the site, about $0.28 for the storyboard and frames",
     steps: [
       {
-        action: <>Click {b("Brand")} in the side menu. Type the business website and click {b("Read my website")}.</>,
+        action: <>Click {b("Brands")} in the side menu and open the brand. Type its website and click {b("Read website")}.</>,
         expect: [
           <>
             Within about a minute, a green line says what was found, for example &ldquo;Found 8 things you sell, with 8 photos&rdquo;. The logo from the
@@ -518,7 +518,7 @@ const TESTS: Test[] = [
     cost: "Under $0.01 a quality check",
     steps: [
       {
-        action: <>On {b("Brand")}, look at {b("About the business")} after reading the website (Test 2).</>,
+        action: <>On the brand, look at {b("About")} after reading the website (Test 2).</>,
         expect: [<>Business name, what you sell, audience, tone, market and industry are filled in. Anything you had already typed is kept, not replaced.</>],
         check: [<>Is each field true to the business? Correct anything wrong and click {b("Save brand")}.</>],
       },
@@ -657,7 +657,7 @@ const SECTIONS = [
   { id: "report", title: "Reporting a problem" },
 ];
 
-const h2 = "scroll-mt-6 text-xl font-bold tracking-tight";
+const h2 = "scroll-mt-6 text-xl font-semibold tracking-tight";
 const th = "px-3 py-2 text-left text-xs font-medium text-graphite";
 const td = "border-t border-line px-3 py-2.5 align-top";
 
@@ -724,7 +724,7 @@ export default function Guide() {
                 [
                   "Several brands",
                   <>
-                    {b("Setup > Brands")} lists every brand: add one, {b("Use")}, {b("Edit")} or {b("Delete")} it. Switch the brand you are working on at the top of
+                    {b("Brands")} lists every brand: add one, {b("Use")}, {b("Edit")} or {b("Delete")} it. Switch the brand you are working on at the top of
                     the side menu; Home, Brand and everything new you make use it. Run {b("0008_brands_folders_keys.sql")} in Supabase first.
                   </>,
                   null,
@@ -761,8 +761,8 @@ export default function Guide() {
                 [
                   "Brand voice and completeness",
                   <>
-                    Brand shows how complete it is, and has two new sections: {b("How you speak")} (words you like, words you never use) and{" "}
-                    {b("Where you compete")} (what makes you different, competitors). Reading the website fills the first of each. Run{" "}
+                    Brand shows how complete it is, and has two new sections: {b("Voice")} (words you like, words you never use) and{" "}
+                    {b("Competition")} (what makes you different, competitors). Reading the website fills the first of each. Run{" "}
                     {b("0007_brand_voice.sql")} in Supabase first, or saving the brand fails.
                   </>,
                   null,
@@ -808,7 +808,7 @@ export default function Guide() {
                 [
                   "Create from the website",
                   <>
-                    {b("Read my website")} on Brand now finds what the business sells, with photos from the site. {b("Home")} is where you make things: pick an item, optionally an angle, then{" "}
+                    {b("Read website")} on Brand now finds what the business sells, with photos from the site. {b("Home")} is where you make things: pick an item, optionally an angle, then{" "}
                     {b("Make a video")} or {b("Make an image")}. A video goes straight from storyboard to frames for you to approve.
                   </>,
                   "new-video",
@@ -864,7 +864,7 @@ export default function Guide() {
 
         <section id="before" className="space-y-4">
           <h2 className={h2}>Before you start</h2>
-          <div className="overflow-x-auto rounded-md border border-line bg-sheet">
+          <div className="overflow-x-auto border-y border-line">
             <table className="w-full text-sm">
               <tbody>
                 {(
@@ -888,11 +888,11 @@ export default function Guide() {
             </table>
           </div>
 
-          <h3 className="pt-2 text-base font-bold">Which buttons spend real money</h3>
+          <h3 className="pt-2 text-base font-semibold">Which buttons spend real money</h3>
           <p className="text-sm text-graphite">
             Every button that costs money shows the price on it before you press it. Use the free option unless a test says otherwise.
           </p>
-          <div className="overflow-x-auto rounded-md border border-line bg-sheet">
+          <div className="overflow-x-auto border-y border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr>
@@ -943,7 +943,7 @@ export default function Guide() {
             are posted, {b("Brand")} holds what the AI knows about the business, {b("Insights")} shows spend and activity, {b("Models")} shows prices, and{" "}
             {b("Guide")} opens this page.
           </p>
-          <div className="overflow-x-auto rounded-md border border-line bg-sheet">
+          <div className="overflow-x-auto border-y border-line">
             <table className="w-full text-sm">
               <thead>
                 <tr>

@@ -81,7 +81,7 @@ export default function PostReview({
       <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-sheet shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5">
           <div className="min-w-0">
-            <h2 id="review-title" className="truncate text-base font-bold">
+            <h2 id="review-title" className="truncate text-base font-semibold">
               {post.project?.title ?? "Post without a video"}
             </h2>
             <p className="text-xs text-graphite">
@@ -200,7 +200,7 @@ export default function PostReview({
                 <>
                   <textarea rows={8} className="field" value={caption} onChange={(e) => setCaption(e.target.value)} aria-label="Caption" />
                   <div className="flex gap-2">
-                    <input className="field" placeholder="Note for the AI, e.g. shorter, mention free delivery" value={note} onChange={(e) => setNote(e.target.value)} />
+                    <input className="field" value={note} onChange={(e) => setNote(e.target.value)} />
                     <button
                       className="btn btn-plain shrink-0"
                       disabled={Boolean(busy)}
