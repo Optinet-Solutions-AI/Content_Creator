@@ -57,6 +57,26 @@ function textOf(html: string): string {
     .trim();
 }
 
+/**
+ * Read a web page as plain text, to study a site without saving it as a brand: a competitor,
+ * a supplier, a venue. No AI call; the text goes into the brief as it is.
+ */
+export async function studyPage(raw: string): Promise<{ host: string; text: string }> {
+  const url = publicUrl(raw);
+  const res = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; ContentCreatorBot/1.0)", Accept: "text/html" },
+    redirect: "follow",
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => {
+    throw new Error("The website to study did not answer. Check the address.");
+  });
+  if (!res.ok) throw new Error(`The website to study answered ${res.status}.`);
+  const html = (await res.text()).slice(0, 1_000_000);
+  const title = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() ?? "";
+  const description = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i)?.[1] ?? "";
+  return { host: url.hostname.replace(/^www\./, ""), text: [title, description, textOf(html)].filter(Boolean).join(" ").slice(0, 2000) };
+}
+
 /** The colours a page uses most, ignoring near-white, near-black and greys. */
 function colorsOf(html: string): string[] {
   const counts = new Map<string, number>();

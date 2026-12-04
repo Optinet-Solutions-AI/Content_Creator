@@ -1,7 +1,7 @@
 import { catalog } from "@/lib/account";
 import { connections, defaultModels } from "@/lib/connections";
 import { logActivity } from "@/lib/activity";
-import { getBrand } from "@/lib/providers/brand";
+import { getBrand, studyPage } from "@/lib/providers/brand";
 import { route } from "@/lib/http";
 import { finalResolution, videoModel } from "@/lib/models";
 import { UNTITLED } from "@/lib/pipeline";
@@ -75,6 +75,8 @@ export const POST = route(async ({ store, owner, req, brandId }) => {
   const isImage = asked === "image";
   // "item" is one thing from the brand's catalog: its name, description and photos come with it.
   const brandProfile = brandId === "none" ? null : await getBrand(store, owner, brandId).catch(() => null);
+  // Without a brand, a website can still be studied: its text joins the notes the AI plans from.
+  const studied = !brandProfile && text("study_url") ? await studyPage(text("study_url")) : null;
   const item = brandProfile?.catalog?.find((c) => c.id === text("item")) ?? null;
   const mode = asked === "idea" || isImage ? "idea" : "copy";
 
@@ -147,7 +149,7 @@ export const POST = route(async ({ store, owner, req, brandId }) => {
     idea: text("idea"),
     source_path,
     product_name: text("product_name") || item?.name || "",
-    product_notes: text("product_notes") || item?.description || "",
+    product_notes: [text("product_notes") || item?.description || "", studied && `From ${studied.host}: ${studied.text}`].filter(Boolean).join("\n\n"),
     product_paths,
     logo_path,
     changes: text("changes"),

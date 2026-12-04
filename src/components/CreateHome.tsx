@@ -8,6 +8,7 @@ import { ANGLES } from "@/lib/angles";
 import { imageModel } from "@/lib/models";
 import { MEDIA_BUCKET, browserClient } from "@/lib/supabase-browser";
 import type { Connections } from "@/lib/types";
+import AddBrandModal from "./AddBrandModal";
 import BrandLogo from "./BrandLogo";
 
 interface CreateData {
@@ -77,6 +78,8 @@ export default function CreateHome() {
   const [data, setData] = useState<CreateData | null>(null);
   const [kind, setKind] = useState<Kind | null>(null);
   const [brandId, setBrandId] = useState<string | "none" | "">("");
+  const [adding, setAdding] = useState(false);
+  const [studyUrl, setStudyUrl] = useState("");
   const [picked, setPicked] = useState<string>("");
   const [angle, setAngle] = useState("");
   const [direction, setDirection] = useState("");
@@ -87,15 +90,14 @@ export default function CreateHome() {
   const source = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    api<CreateData>("/api/create").then(
-      (d) => {
-        setData(d);
-        setBrandId(d.current ?? "none");
-        setPicked("");
-      },
-      (e) => setError(e.message),
-    );
+    api<CreateData>("/api/create").then(setData, (e) => setError(e.message));
   }, []);
+
+  /** Pick a brand, or none, and start the subject afresh. */
+  function pickBrand(id: string) {
+    setBrandId(id);
+    setPicked("");
+  }
 
   const conn = data?.connections ?? null;
   const brand = data?.brands.find((b) => b.id === brandId) ?? null;
@@ -116,7 +118,11 @@ export default function CreateHome() {
   const meta = KINDS.find((k) => k.id === kind);
 
   async function make() {
-    if (!kind || !brandId) return;
+    if (!kind) return;
+    if (!brandId) {
+      setError("Pick a brand, or No brand.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -127,6 +133,7 @@ export default function CreateHome() {
       form.set("mode", kind === "image" ? "image" : kind === "clone" ? "copy" : "idea");
       form.set(kind === "clone" ? "changes" : "idea", brief);
       if (kind === "clone" && copy) form.set("source", copy);
+      if (brandId === "none" && studyUrl.trim()) form.set("study_url", studyUrl.trim());
       if (kind === "image") {
         form.set("aspect", aspect);
         form.set("versions", "2");
@@ -200,39 +207,72 @@ export default function CreateHome() {
               )}
 
               <Step n={kind === "clone" ? 2 : 1} title="For which brand?">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setAdding(true)}
+                    className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-[#d9d2f5] bg-white/60 p-4 text-left transition hover:border-[#c77dff] hover:bg-white"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#efeaff] text-lg text-[#5b47b8]">+</span>
+                    <span>
+                      <span className="block text-sm font-semibold">Add a brand</span>
+                      <span className="block text-xs text-graphite">Name it, with its website if it has one. It is saved for next time.</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={brandId === "none"}
+                    onClick={() => pickBrand("none")}
+                    className={`flex items-center gap-3 rounded-2xl p-4 text-left ring-2 transition ${brandId === "none" ? "bg-[#efeaff] ring-[#8f7bff]" : "bg-[#faf9fe] ring-transparent hover:ring-line"}`}
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-graphite shadow-sm">○</span>
+                    <span>
+                      <span className="block text-sm font-semibold">No brand</span>
+                      <span className="block text-xs text-graphite">A one-off. Describe it yourself, or give a website to study.</span>
+                    </span>
+                  </button>
+                </div>
+                {brandId === "none" && (
+                  <div className="pop mt-3 rounded-2xl bg-[#faf9fe] p-4">
+                    <label className="label" htmlFor="study-url">
+                      A website to study <span className="font-normal text-graphite">optional</span>
+                    </label>
+                    <input id="study-url" className="field rounded-xl bg-white" inputMode="url" value={studyUrl} onChange={(e) => setStudyUrl(e.target.value)} />
+                    <p className="mt-1.5 text-xs text-graphite">A competitor, a venue, a supplier. Its page is read and what it says goes into the brief; nothing is saved as a brand.</p>
+                  </div>
+                )}
+
+                <p className="mt-5 text-xs font-medium text-graphite">Your brands</p>
                 {!data ? (
-                  <div className="h-9 w-64 animate-pulse rounded-full bg-[#f4f2fb]" />
+                  <div className="mt-2 h-9 w-64 animate-pulse rounded-full bg-[#f4f2fb]" />
+                ) : data.brands.length === 0 ? (
+                  <p className="mt-2 text-sm text-graphite">None yet.</p>
                 ) : (
-                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Brand">
+                  <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Brand">
                     {data.brands.map((b) => (
-                      <button key={b.id} type="button" role="radio" aria-checked={brandId === b.id} onClick={() => (setBrandId(b.id), setPicked(""))} className={chip(brandId === b.id)}>
+                      <button key={b.id} type="button" role="radio" aria-checked={brandId === b.id} onClick={() => pickBrand(b.id)} className={chip(brandId === b.id)}>
                         <BrandLogo src={b.logo} name={b.name} size={26} />
                         <span className="max-w-[14rem] truncate">{b.name.split(/[—|]/)[0].trim()}</span>
                       </button>
                     ))}
-                    <button type="button" role="radio" aria-checked={brandId === "none"} onClick={() => (setBrandId("none"), setPicked(""))} className={`${chip(brandId === "none")} pl-3.5`}>
-                      No brand
-                    </button>
-                    <Link href="/brands?add=1" className="rounded-full border border-dashed border-ink/25 px-3.5 py-1.5 text-sm text-graphite hover:border-ink/50 hover:text-ink">
-                      + Add a brand
-                    </Link>
                   </div>
                 )}
-                <p className="mt-2 text-xs text-graphite">
-                  {brand
-                    ? brand.ready
-                      ? "Its products, logo, colours and tone are used."
-                      : (
-                          <>
-                            This brand is not set up yet, so little comes from it.{" "}
-                            <Link href={`/brands/${brand.id}`} className="font-medium text-ink underline">
-                              Set it up
-                            </Link>
-                            .
-                          </>
-                        )
-                    : "Nothing is taken from a brand. Describe it fully below."}
-                </p>
+                {brand && (
+                  <p className="mt-2 text-xs text-graphite">
+                    {brand.ready ? (
+                      "Its products, logo, colours and tone are used."
+                    ) : (
+                      <>
+                        This brand is not set up yet, so little comes from it.{" "}
+                        <Link href={`/brands/${brand.id}`} className="font-medium text-ink underline">
+                          Set it up
+                        </Link>
+                        .
+                      </>
+                    )}
+                  </p>
+                )}
               </Step>
 
               <Step n={kind === "clone" ? 3 : 2} title="What is it about?">
@@ -336,9 +376,21 @@ export default function CreateHome() {
 
               {error && <p className="text-sm text-redo">{error}</p>}
 
+              {adding && (
+                <AddBrandModal
+                  onClose={() => setAdding(false)}
+                  onAdded={async (id) => {
+                    const d = await api<CreateData>("/api/create");
+                    setData(d);
+                    setAdding(false);
+                    pickBrand(id);
+                  }}
+                />
+              )}
+
               <div className="rise flex flex-wrap items-center gap-4" style={{ animationDelay: "280ms" }}>
                 <button className="btn btn-glow px-7 py-3 text-base" disabled={busy || !data} onClick={make}>
-                  {busy ? "Starting" : `Create ${meta?.title.toLowerCase()}`}
+                  {busy ? (brandId === "none" && studyUrl.trim() ? "Reading the website" : "Starting") : `Create ${meta?.title.toLowerCase()}`}
                 </button>
                 <p className="text-xs text-graphite">{cost}</p>
               </div>

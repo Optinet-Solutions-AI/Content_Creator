@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import BrandLogo from "@/components/BrandLogo";
+import AddBrandModal from "@/components/AddBrandModal";
 import Modal from "@/components/Modal";
 import { switchBrand, type BrandItem } from "@/components/Sidebar";
 
@@ -42,8 +43,6 @@ export default function Brands() {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("recent");
   const [adding, setAdding] = useState(false);
-  const [name, setName] = useState("");
-  const [website, setWebsite] = useState("");
   const [menu, setMenu] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<BrandItem | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,19 +74,6 @@ export default function Brands() {
           : (b.updated_at ?? "").localeCompare(a.updated_at ?? ""),
     );
   }, [data, query, filter, sort]);
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      const { id } = await api<{ id: string }>("/api/brands", { json: { name, website } });
-      router.push(`/brands/${id}`);
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
-    }
-  }
 
   async function remove() {
     if (!deleting) return;
@@ -238,34 +224,7 @@ export default function Brands() {
         {data && all.length > 0 && shown.length === 0 && <p className="mt-2 text-sm text-graphite">No brands match. Clear the search or pick All.</p>}
       </div>
 
-      {adding && (
-        <Modal title="Add a brand" onClose={() => (setAdding(false), setError(""))}>
-          <form onSubmit={add} className="space-y-4">
-            <div>
-              <label className="label" htmlFor="nb-name">
-                Name
-              </label>
-              <input id="nb-name" className="field rounded-xl" value={name} onChange={(e) => setName(e.target.value)} />
-            </div>
-            <div>
-              <label className="label" htmlFor="nb-site">
-                Website <span className="font-normal text-graphite">optional</span>
-              </label>
-              <input id="nb-site" className="field rounded-xl" inputMode="url" value={website} onChange={(e) => setWebsite(e.target.value)} />
-              <p className="mt-1.5 text-xs text-graphite">With a website, its profile can read products, colours and voice from it. Without one, fill them in by hand or leave them empty.</p>
-            </div>
-            {error && <p className="text-sm text-redo">{error}</p>}
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" className="btn rounded-full px-4 text-graphite hover:text-ink" onClick={() => setAdding(false)}>
-                Cancel
-              </button>
-              <button className="btn btn-glow px-5" disabled={busy || !name.trim()}>
-                {busy ? "Adding" : "Add brand"}
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+      {adding && <AddBrandModal onClose={() => setAdding(false)} onAdded={(id) => router.push(`/brands/${id}`)} />}
 
       {deleting && (
         <Modal title={`Delete ${deleting.name || deleting.website}?`} onClose={() => setDeleting(null)}>
