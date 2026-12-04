@@ -92,11 +92,11 @@ const GROUPS: { title: string; checks: Check[] }[] = [
     ],
   },
   {
-    title: "Library and posting",
+    title: "Assets and posting",
     checks: [
       {
         id: "l-panel",
-        todo: "Click Library, then click any item.",
+        todo: "Click Assets, then click any item.",
         expect: "A panel opens on the right with the preview, Download, Open in editor, Share and the brief.",
       },
       {
@@ -134,7 +134,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
       },
       {
         id: "m-library",
-        todo: "Library: pick All brands, then one brand. Make a folder with + New folder, open a piece and move it into the folder.",
+        todo: "Assets: pick All brands, then one brand. Make a folder with + New folder, open a piece and move it into the folder.",
         expect: "All brands shows a section per brand with Videos and Images apart. The piece shows under the folder chip, and stays there after a refresh.",
       },
       {
@@ -179,7 +179,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
       },
       {
         id: "e-phone",
-        todo: "Open Home and Library on a phone.",
+        todo: "Open Dashboard and Assets on a phone.",
         expect: "The menu is a bar across the top. Nothing is cut off or needs sideways scrolling.",
       },
     ],

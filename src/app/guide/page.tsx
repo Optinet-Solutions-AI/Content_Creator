@@ -48,7 +48,7 @@ const TESTS: Test[] = [
       },
       {
         action: <>Type the correct password and click {b("Sign in")}.</>,
-        expect: [<>{b("Home")} opens, asking &ldquo;What are we making today?&rdquo;</>],
+        expect: [<>{b("Dashboard")} opens, asking &ldquo;What are we making today?&rdquo;</>],
       },
       {
         action: <>Copy the address of Home. Open a second private window and paste it.</>,
@@ -79,7 +79,7 @@ const TESTS: Test[] = [
         action: <>Click {b("Save brand")}, then {b("Start creating")}.</>,
         expect: [
           <>
-            {b("Home")}, for your business. Under {b("1. What is it about?")}, the items from Brand appear as photo tiles, the first
+            {b("Dashboard")}, for your business. Under {b("1. What is it about?")}, the items from Brand appear as photo tiles, the first
             one outlined in blue, plus a {b("Something else")} tile.
           </>,
           <>There are only two big buttons: {b("Make a video")} and {b("Make an image")}, each with its price underneath. Nothing else to fill in.</>,
@@ -388,7 +388,7 @@ const TESTS: Test[] = [
         expect: [<>An MP4 file downloads and plays on your computer, upright (taller than wide).</>],
       },
       {
-        action: <>Click {b("Library")} in the side menu.</>,
+        action: <>Click {b("Assets")} in the side menu.</>,
         expect: [
           <>
             This video is marked {b("Finished")}, with its first frame as the cover and the amount spent.
@@ -403,14 +403,14 @@ const TESTS: Test[] = [
     cost: "About $0.08 for two versions",
     steps: [
       {
-        action: <>On {b("Home")}, pick an item and click {b("Make an image")}.</>,
+        action: <>On {b("Dashboard")}, pick an item and click {b("Make an image")}.</>,
         expect: [<>The image screen opens and two versions start straight away, &ldquo;Making the image&rdquo;, then appear side by side as 4:5 feed posts.</>],
         check: [<>Is the item true to its website photo in each version?</>],
       },
       {
         action: (
           <>
-            Back on {b("Home")}, click the {b("Offer")} angle, type &ldquo;20% off this week&rdquo; in the box, open {b("More options")}, set {b("Image shape")} to
+            Back on {b("Dashboard")}, click the {b("Offer")} angle, type &ldquo;20% off this week&rdquo; in the box, open {b("More options")}, set {b("Image shape")} to
             Story, 9:16, and click {b("Make an image")}.
           </>
         ),
@@ -432,7 +432,7 @@ const TESTS: Test[] = [
         ],
       },
       {
-        action: <>Click {b("Library")} in the side menu, then the {b("Finished")} tab.</>,
+        action: <>Click {b("Assets")} in the side menu, then the {b("Finished")} tab.</>,
         expect: [<>The image post is listed with its picked image. Clicking it opens the image with Download and Schedule a post.</>],
       },
     ],
@@ -567,7 +567,7 @@ const TESTS: Test[] = [
     cost: "Free",
     steps: [
       {
-        action: <>Click {b("Library")} in the side menu.</>,
+        action: <>Click {b("Assets")} in the side menu.</>,
         expect: [
           <>Every video you started, newest first. Each shows a cover, its name, the step it is on, the number of shots, its length and what it has cost.</>,
         ],
@@ -586,7 +586,7 @@ const TESTS: Test[] = [
       },
       {
         action: <>Click {b("Delete video")} again and confirm.</>,
-        expect: [<>You return to the Library and the video is gone. It cannot be brought back.</>],
+        expect: [<>You return to Assets and the video is gone. It cannot be brought back.</>],
       },
       {
         action: <>Click {b("Models")} in the side menu.</>,
@@ -792,7 +792,7 @@ export default function Guide() {
                 [
                   "Library panel",
                   <>
-                    In {b("Library")}, click anything to open a panel on the right: the preview, {b("Download")}, {b("Open in editor")}, the brief, and{" "}
+                    In {b("Assets")}, click anything to open a panel on the right: the preview, {b("Download")}, {b("Open in editor")}, the brief, and{" "}
                     {b("Share")}, which picks platforms, a date and time, writes a caption with AI, and schedules it.
                   </>,
                   null,
@@ -800,15 +800,15 @@ export default function Guide() {
                 [
                   "Home and Library",
                   <>
-                    {b("Home")} is now where you make things, with angle buttons such as {b("Offer")}, {b("Customer story")} and {b("Mood")}, and your recent work
-                    underneath. The old Videos list is now {b("Library")}. While the brand is incomplete, Home shows what is still missing.
+                    {b("Dashboard")} is now where you make things, with angle buttons such as {b("Offer")}, {b("Customer story")} and {b("Mood")}, and your recent work
+                    underneath. The old Videos list is now {b("Assets")}. While the brand is incomplete, Home shows what is still missing.
                   </>,
                   "new-video",
                 ],
                 [
                   "Create from the website",
                   <>
-                    {b("Read website")} on Brand now finds what the business sells, with photos from the site. {b("Home")} is where you make things: pick an item, optionally an angle, then{" "}
+                    {b("Read website")} on Brand now finds what the business sells, with photos from the site. {b("Dashboard")} is where you make things: pick an item, optionally an angle, then{" "}
                     {b("Make a video")} or {b("Make an image")}. A video goes straight from storyboard to frames for you to approve.
                   </>,
                   "new-video",
@@ -822,7 +822,7 @@ export default function Guide() {
                 [
                   "Finished videos and images",
                   <>
-                    On {b("Library")}, the {b("All")}, {b("Finished")} and {b("In progress")} tabs show the right counts. A finished video plays from the list with Download and
+                    On {b("Assets")}, the {b("All")}, {b("Finished")} and {b("In progress")} tabs show the right counts. A finished video plays from the list with Download and
                     Schedule a post; a finished image opens whole. An unfinished one says &ldquo;Not finished, step N of 4&rdquo; and opens its steps.
                   </>,
                   null,
@@ -938,8 +938,8 @@ export default function Guide() {
         <section id="where" className="space-y-4">
           <h2 className={h2}>Where everything is</h2>
           <p className="text-sm text-graphite">
-            The side menu on the left is on every screen (a bar across the top on a phone). {b("Home")} is where you make a video or an image,{" "}
-            {b("Library")} lists everything made, {b("This week")} lists posts to approve, {b("Calendar")} and {b("Campaigns")} plan where finished videos
+            The side menu on the left is on every screen (a bar across the top on a phone). {b("Dashboard")} is where you make a video or an image,{" "}
+            {b("Assets")} lists everything made, {b("This week")} lists posts to approve, {b("Calendar")} and {b("Campaigns")} plan where finished videos
             are posted, {b("Brand")} holds what the AI knows about the business, {b("Insights")} shows spend and activity, {b("Models")} shows prices, and{" "}
             {b("Guide")} opens this page.
           </p>
@@ -964,11 +964,11 @@ export default function Guide() {
                 </tr>
                 <tr>
                   <td className={td}>
-                    <Link href="/library" className="font-semibold underline">
+                    <Link href="/assets" className="font-semibold underline">
                       Library
                     </Link>
                   </td>
-                  <td className={td}>Click {b("Library")} in the side menu</td>
+                  <td className={td}>Click {b("Assets")} in the side menu</td>
                   <td className={td}>Every video and image you have started, with its step and what it has cost</td>
                 </tr>
                 <tr>
@@ -977,7 +977,7 @@ export default function Guide() {
                       Home
                     </Link>
                   </td>
-                  <td className={td}>Opens after signing in, or click {b("Home")} in the side menu</td>
+                  <td className={td}>Opens after signing in, or click {b("Dashboard")} in the side menu</td>
                   <td className={td}>Pick what the post is about and an angle, then make a video or an image</td>
                 </tr>
                 <tr>
@@ -1000,7 +1000,7 @@ export default function Guide() {
                 </tr>
                 <tr>
                   <td className={`${td} font-semibold`}>A video</td>
-                  <td className={td}>Click a video in the Library</td>
+                  <td className={td}>Click a video in Assets</td>
                   <td className={td}>The four steps for that video</td>
                 </tr>
                 <tr>

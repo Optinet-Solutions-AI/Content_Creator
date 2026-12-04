@@ -79,3 +79,63 @@ body {
     opacity: 0.6;
   }
 }
+
+/* Soft, colourful surfaces (Brands first; the rest follows once approved). */
+@layer components {
+  .btn-glow {
+    @apply rounded-full text-white shadow-[0_6px_20px_-6px_rgba(199,125,255,0.6)] hover:brightness-105;
+    background: linear-gradient(90deg, #7b8cff, #c77dff 50%, #ff7a9c);
+  }
+  .wash {
+    background:
+      radial-gradient(60% 80% at 10% 0%, #e9e6ff 0%, transparent 60%),
+      radial-gradient(50% 70% at 90% 0%, #ffe4ef 0%, transparent 60%),
+      radial-gradient(60% 60% at 50% 100%, #e3f4ff 0%, transparent 70%),
+      #fbfbff;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.rise {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.pop {
+  animation: pop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.fadein {
+  animation: fadein 0.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .pop,
+  .fadein {
+    animation: none;
+  }
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import BrandPicker from "./BrandPicker";
 import { ANGLES } from "@/lib/angles";
 import { imageModel } from "@/lib/models";
 import { MEDIA_BUCKET, browserClient } from "@/lib/supabase-browser";
@@ -131,7 +132,7 @@ export default function CreateHome() {
     <div className="mx-auto w-full max-w-4xl px-5 py-8">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <p className="text-sm text-graphite">{short ? `For ${short}` : "Welcome"}</p>
+          {short ? <BrandPicker label={`For ${short}`} /> : <p className="text-sm text-graphite">Welcome</p>}
           <h1 className="text-3xl font-bold tracking-tight">What are we making today?</h1>
         </div>
         {brand?.logo && (
@@ -284,7 +285,7 @@ export default function CreateHome() {
         <section className="mt-10">
           <div className="flex items-baseline justify-between">
             <h2 className="text-sm font-semibold">Recent</h2>
-            <Link href="/library" className="text-sm font-medium text-brand hover:underline">
+            <Link href="/assets" className="text-sm font-medium text-brand hover:underline">
               See all
             </Link>
           </div>

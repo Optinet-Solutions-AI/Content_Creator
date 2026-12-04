@@ -216,7 +216,7 @@ export default function Studio() {
             if (!window.confirm(`Delete "${p.title}" and everything made for it?`)) return;
             run("Deleting", async () => {
               await api(`/api/projects/${id}`, { method: "DELETE" });
-              router.push("/library");
+              router.push("/assets");
             });
           }}
         >
