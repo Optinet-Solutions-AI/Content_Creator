@@ -177,7 +177,7 @@ function PlanDialog({ campaign, videos, onClose }: { campaign: CampaignRow; vide
             {finished.length === 0 ? (
               <p className="text-sm text-graphite">
                 No finished videos yet. Finish one first, then come back.{" "}
-                <Link href="/" className="underline">
+                <Link href="/create" className="underline">
                   Make a video
                 </Link>
               </p>

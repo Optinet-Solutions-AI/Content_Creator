@@ -1,5 +1,5 @@
-import CreateHome from "@/components/CreateHome";
+import Dashboard from "@/components/Dashboard";
 
 export default function Home() {
-  return <CreateHome />;
+  return <Dashboard />;
 }

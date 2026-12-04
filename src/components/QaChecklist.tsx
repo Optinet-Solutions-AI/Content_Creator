@@ -46,13 +46,13 @@ const GROUPS: { title: string; checks: Check[] }[] = [
     ],
   },
   {
-    title: "Home",
+    title: "Dashboard and Create",
     checks: [
       {
         id: "h-look",
-        todo: "Click Home.",
+        todo: "Click Dashboard, then Create.",
         expect:
-          "What are we making today? with your products as photo tiles, angle buttons, a box, Make a video and Make an image with prices, and your recent work. A Brand setup bar shows only if the brand is incomplete.",
+          "The Dashboard shows counts, your brands, recent work, this week's posts and spend, with no single brand on it. Create shows What are we making today? with a brand to pick first, then its products as photo tiles, angle buttons, a box, Make a video and Make an image with prices, and your recent work. A Brand setup bar shows only if the brand is incomplete.",
       },
       {
         id: "h-image",
@@ -72,7 +72,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
       },
       {
         id: "h-video",
-        todo: "Back on Home, pick a product, click Mood, click Make a video.",
+        todo: "Back on Create, pick the brand and a product, click Mood, click Make a video.",
         expect:
           "Planning the video, then a storyboard of 4 to 7 shots, then step 2 Frames opens and every frame is made. When they are done, the one-by-one review opens.",
         cost: "About $0.28",
@@ -124,13 +124,13 @@ const GROUPS: { title: string; checks: Check[] }[] = [
       {
         id: "m-add",
         todo: "Brands: Add a brand with a name and website, then Read website on the Brand page that opens.",
-        expect: "The side menu says Working on with the new brand. Brand fills in from its website. Home shows its products.",
+        expect: "The side menu says Working on with the new brand. Brand fills in from its website. Create shows its products.",
         cost: "About $0.01",
       },
       {
         id: "m-switch",
         todo: "Switch back to the first brand in the side menu.",
-        expect: "The page reloads with the first brand on Home and Brand. Nothing of the first brand changed.",
+        expect: "The page reloads with the first brand on Create and its profile. Nothing of the first brand changed.",
       },
       {
         id: "m-library",
@@ -175,7 +175,7 @@ const GROUPS: { title: string; checks: Check[] }[] = [
       {
         id: "e-signin",
         todo: "Open the site in a private window.",
-        expect: "The Sign in screen. A wrong password shows a red message; the right one opens Home.",
+        expect: "The Sign in screen. A wrong password shows a red message; the right one opens the Dashboard.",
       },
       {
         id: "e-phone",

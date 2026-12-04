@@ -146,7 +146,7 @@ export default function CreateHome() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-5 py-8">
-      <p className="text-sm text-graphite">Dashboard</p>
+      <p className="text-sm text-graphite">Create</p>
       <h1 className="text-3xl font-bold tracking-tight">What are we making today?</h1>
 
       <section className="mt-7">

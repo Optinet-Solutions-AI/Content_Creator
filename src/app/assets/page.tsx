@@ -531,7 +531,7 @@ export default function Assets() {
         <div className="mt-8 max-w-xl rounded-lg border border-dashed border-ink/30 p-8">
           <p className="text-lg font-semibold">Nothing made yet.</p>
           <p className="mt-2 text-sm text-graphite">Pick an ad you like, add your product photo, and approve each frame before any video is paid for.</p>
-          <Link href="/" className="btn btn-go mt-5">
+          <Link href="/create" className="btn btn-go mt-5">
             Make the first video or image
           </Link>
         </div>

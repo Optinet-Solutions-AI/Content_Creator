@@ -57,6 +57,7 @@ export async function switchBrand(id: string) {
 
 function isActive(path: string, href: string): boolean {
   if (href === "/") return path === "/";
+  if (href === "/create") return path === "/create";
   if (href === "/assets") return path === "/assets" || path === "/library" || path.startsWith("/v/");
   if (href === "/brands") return path === "/brand" || path.startsWith("/brands");
   return path === href || path.startsWith(`${href}/`);
@@ -79,6 +80,9 @@ export default function Sidebar() {
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-sheet px-4 py-6 md:flex">
         <Link href="/" className="px-2 text-[15px] font-semibold tracking-tight">
           Content creator
+        </Link>
+        <Link href="/create" className="btn btn-glow mt-6 justify-center py-2.5">
+          + Create
         </Link>
         <nav className="mt-6 space-y-6" aria-label="Main">
           {GROUPS.map((g) => (
@@ -113,6 +117,9 @@ export default function Sidebar() {
       </aside>
 
       <header className="flex items-center gap-4 overflow-x-auto border-b border-line bg-sheet px-4 py-3 md:hidden">
+        <Link href="/create" className="btn btn-glow shrink-0 px-3 py-1.5 text-sm">
+          + Create
+        </Link>
         {all.map((l) => (
           <Link key={l.href} href={l.href} className={`shrink-0 text-sm ${isActive(path, l.href) ? "font-medium text-ink" : "text-graphite"}`}>
             {l.label}

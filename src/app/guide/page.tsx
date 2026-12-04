@@ -51,7 +51,7 @@ const TESTS: Test[] = [
         expect: [<>{b("Dashboard")} opens, asking &ldquo;What are we making today?&rdquo;</>],
       },
       {
-        action: <>Copy the address of Home. Open a second private window and paste it.</>,
+        action: <>Copy the address of the Dashboard. Open a second private window and paste it.</>,
         expect: [<>The Sign in screen, not the videos. Nobody can see videos without signing in.</>],
       },
     ],
@@ -801,7 +801,7 @@ export default function Guide() {
                   "Home and Library",
                   <>
                     {b("Dashboard")} is now where you make things, with angle buttons such as {b("Offer")}, {b("Customer story")} and {b("Mood")}, and your recent work
-                    underneath. The old Videos list is now {b("Assets")}. While the brand is incomplete, Home shows what is still missing.
+                    underneath. The old Videos list is now {b("Assets")}. While a brand is incomplete, Create shows what is still missing.
                   </>,
                   "new-video",
                 ],
@@ -974,10 +974,18 @@ export default function Guide() {
                 <tr>
                   <td className={td}>
                     <Link href="/" className="font-semibold underline">
-                      Home
+                      Dashboard
                     </Link>
                   </td>
-                  <td className={td}>Opens after signing in, or click {b("Dashboard")} in the side menu</td>
+                  <td className={td}>Opens after signing in: brands, recent work, the week&apos;s posts and spend, across every brand</td>
+                </tr>
+                <tr>
+                  <td className={td}>
+                    <Link href="/create" className="font-semibold underline">
+                      Create
+                    </Link>
+                  </td>
+                  <td className={td}>Click {b("Create")} in the side menu, or {b("Make something")} on the Dashboard</td>
                   <td className={td}>Pick what the post is about and an angle, then make a video or an image</td>
                 </tr>
                 <tr>
